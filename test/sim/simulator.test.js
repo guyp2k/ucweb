@@ -68,7 +68,7 @@ before(async () => {
   await writeFile(path.join(dir, 'pin.hash'), await hashPin(PIN));
 
   target = (await sim('POST', '/api/activities', { name: { en: `${RUN} target` } })).entity_id;
-  watch = (await sim('POST', '/api/activities', { name: { en: `${RUN} watch` }, description: { en: 'made by the ucweb simulator suite' } })).entity_id;
+  watch = (await sim('POST', '/api/activities', { name: { en: `${RUN} watch` }, description: { en: 'made by the ucweb simulator suite' }, icon: 'uc:music' })).entity_id;
   await sim('PATCH', `/api/activities/${watch}`, { options: { entity_ids: [target] } });
   await sim('PATCH', `/api/activities/${watch}/buttons/VOLUME_UP`, { short_press: { entity_id: target, cmd_id: 'activity.start' } });
   await sim('PATCH', `/api/activities/${watch}/buttons/VOLUME_DOWN`, { long_press: { entity_id: target, cmd_id: 'activity.start' } });
@@ -163,7 +163,7 @@ test('the web configurator link opens the remote\'s configurator page', async ()
 test('activities made on the remote are listed with their names and states', async () => {
   const remotes = await (await ucweb('/api/remotes')).json();
   const names = Object.fromEntries(remotes[0].activities.map((activity) => [activity.id, activity]));
-  assert.deepEqual(names[watch], { id: watch, name: `${RUN} watch`, description: 'made by the ucweb simulator suite', state: 'OFF' });
+  assert.deepEqual(names[watch], { id: watch, name: `${RUN} watch`, description: 'made by the ucweb simulator suite', state: 'OFF', icon: 'uc:music' });
   assert.equal(names[target].name, `${RUN} target`);
 });
 

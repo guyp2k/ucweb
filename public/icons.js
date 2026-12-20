@@ -293,6 +293,28 @@ export function resolveIcon({ icon, hint }) {
   return { key: null, glyph: null, caption: title(words(file || name || 'Button').join(' ')) || 'Button', app: false };
 }
 
+const ACTIVITY_ICONS = [
+  ['rabbit-hole', ['rh', 'rabbit', 'rabbithole']],
+  ['camera', ['camera', 'cameras', 'cctv']],
+  ['tv', ['tv', 'watch', 'kodi', 'plex', 'netflix', 'youtube', 'movie', 'movies', 'bluray']],
+  ['streamer', ['dmp', 'streamer', 'wiim', 'dac']],
+  ['disc', ['roon', 'vinyl', 'cd']],
+  ['music', ['music', 'listen', 'spotify', 'tidal', 'radio', 'lms']],
+  ['lightbulb', ['light', 'lights']],
+];
+
+export function activityIconFor({ icon, name }) {
+  const [prefix, file = ''] = String(icon ?? '').split(':');
+  const known = prefix === 'uc' ? UC_NAMES[file.toLowerCase()] : null;
+  if (known) return known;
+  for (const text of [file.replace(/\.[a-z]+$/i, ''), name ?? '']) {
+    const found = words(text);
+    const match = ACTIVITY_ICONS.find(([, names]) => names.some((word) => found.includes(word)));
+    if (match) return match[0];
+  }
+  return 'play';
+}
+
 const PAGE_WORDS = { watch: 'tv', roon: 'disc' };
 
 export function pageIconFor(words) {
