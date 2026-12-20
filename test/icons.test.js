@@ -61,6 +61,18 @@ test('apps are named, never drawn with someone else\'s logo', () => {
   assert.deepEqual(shown('custom:x.png', 'Some New Service'), ['app', 'Some New Service']);
 });
 
+test('Rabbit Hole is drawn with its own icon, by its app or by its icon file', () => {
+  assert.deepEqual(shown('custom:icon-rh-btn.svg', 'io.github.guyp2k.rabbitholetv'), ['rabbit-hole', null]);
+  assert.deepEqual(shown('custom:other.png', 'io.github.guyp2k.rabbitholetv'), ['rabbit-hole', null]);
+  assert.deepEqual(shown('custom:icon-rh-btn.svg'), ['rabbit-hole', null]);
+  assert.ok(ICONS['rabbit-hole']?.length > 0);
+});
+
+test('an app hosted on GitHub is named after the app, not after GitHub or its author', () => {
+  assert.deepEqual(shown('custom:x.png', 'io.github.someone.coolstream'), ['app', 'Coolstream']);
+  assert.deepEqual(shown('custom:x.png', 'com.github.someone.coolstream.MainActivity'), ['app', 'Coolstream']);
+});
+
 test('player commands draw the navigation glyph without a caption', () => {
   assert.deepEqual(shown('custom:lg_remote_back.png', 'media_player.back'), ['back', null]);
   assert.deepEqual(shown('custom:lg_remote_home.png', 'media_player.home'), ['house', null]);
