@@ -110,6 +110,7 @@ export const ICONS = {
   language: ['m5 8 6 6', 'm4 14 6-6 2-3', 'M2 5h12', 'M7 2h1', 'm22 22-5-10-5 10', 'M14 18h6'],
   'display-off': ['M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2', 'M22 15V5a2 2 0 0 0-2-2H9', 'M8 21h8', 'M12 17v4', 'm2 2 20 20'],
   'wave-square': ['M2 12h4V6h6v12h6v-6h4'],
+  'rabbit-hole': ['M9.15 11.7C7.5 7.8 6.9 2.4 8.7 1.8C10.5 1.2 11.4 7.2 11.01 11.04A5.7 5.7 0 0 1 12.99 11.04C12.6 7.2 13.5 1.2 15.3 1.8C17.1 2.4 16.5 7.8 14.85 11.7A5.7 5.7 0 1 1 9.15 11.7Z', 'M10.05 16.5h.01', 'M13.95 16.5h.01'],
   waveform: ['M2 10v3', 'M6 6v11', 'M10 3v18', 'M14 8v7', 'M18 5v13', 'M22 10v3'],
 };
 
@@ -179,6 +180,8 @@ const APPS = new Map([
   ['pandora', 'Pandora'], ['sling', 'Sling TV'], ['espn', 'ESPN'], ['steam', 'Steam'],
 ]);
 
+const APP_ICONS = new Map([['io.github.guyp2k.rabbitholetv', 'rabbit-hole'], ['icon-rh-btn', 'rabbit-hole']]);
+
 const PACKAGE_NOISE = new Set(['com', 'org', 'net', 'tv', 'air', 'android', 'app', 'apps', 'androidtv', 'livingroom', 'ott', 'player', 'mainactivity', 'tvmainactivity']);
 
 function words(text) {
@@ -198,7 +201,8 @@ function appName(text) {
     const prefix = APPS.get(parts.slice(0, length).join('.'));
     if (prefix) return prefix;
   }
-  const meaningful = parts.find((part) => !PACKAGE_NOISE.has(part) && part.length > 2);
+  const own = /^(io|com)\.(github|gitlab)\.[^.]+\.(.+)$/i.exec(text)?.[3].toLowerCase().split('.') ?? parts;
+  const meaningful = own.find((part) => !PACKAGE_NOISE.has(part) && part.length > 2);
   return meaningful ? title(meaningful) : null;
 }
 
@@ -269,13 +273,15 @@ export function resolveIcon({ icon, hint }) {
     const key = UC_NAMES[name.toLowerCase()];
     if (key) return { key, glyph: null, caption: null, app: false };
   }
+  const file = name.replace(/\.(png|jpe?g|gif|webp|svg)$/i, '');
+  const ownIcon = APP_ICONS.get(String(hint ?? '').toLowerCase()) ?? (hint ? null : APP_ICONS.get(file.toLowerCase()));
+  if (ownIcon) return { key: ownIcon, glyph: null, caption: null, app: false };
   if (hint) {
     const entityCommand = hint.match(/^[a-z_]+\.([a-z_]+)$/);
     const isSource = !entityCommand && !/^[A-Za-z]+(_[A-Za-z0-9]+)+$/.test(hint);
     const resolved = fromText(entityCommand ? entityCommand[1] : hint, { isSource });
     if (resolved) return resolved;
   }
-  const file = name.replace(/\.(png|jpe?g|gif|webp|svg)$/i, '');
   if (file) {
     const app = appName(words(file).join(' ')) ?? words(file).map((word) => APPS.get(word)).find(Boolean);
     const found = connectors(file);
