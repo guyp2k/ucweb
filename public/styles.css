@@ -460,10 +460,11 @@ svg {
 }
 
 .status-section {
-  margin-bottom: 28px;
+  margin-bottom: 12px;
 }
 
-.status-section .section-head {
+.status-section .section-head,
+.system .section-head {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1993,7 +1994,7 @@ svg {
   display: none;
 }
 
-.has-stage :is(.view-switch, .tile-off, .system-button, .pages-step) {
+.has-stage :is(.view-switch, .tile-off, .pages-step) {
   border-color: var(--edge);
   background: color-mix(in srgb, var(--surface) 46%, transparent);
 }
@@ -2349,84 +2350,35 @@ svg {
 }
 
 .system {
-  margin-top: 28px;
-}
-
-.system-panel {
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-card);
-  background: var(--glass);
-  backdrop-filter: var(--glass-blur);
-  overflow: hidden;
-}
-
-.system-row {
   display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 18px;
-}
-
-.system-row + .system-row {
-  border-top: 1px solid var(--hairline);
-}
-
-.system-icon {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.system-row.is-danger .system-icon {
-  stroke: var(--warn);
-}
-
-.system-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.system-name {
-  margin: 0 0 2px;
-  font-size: 0.98rem;
-  font-weight: 600;
-}
-
-.system-description {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.85rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
 }
 
 .system-button {
   display: inline-flex;
-  flex: none;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-width: 132px;
   min-height: 40px;
   padding: 6px 16px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur);
   color: var(--text);
+  font-size: 0.84rem;
   font-weight: 600;
+  line-height: 1.15;
+  text-decoration: none;
   transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 
-a.system-button {
-  text-decoration: none;
-}
-
 .system-button svg {
-  width: 18px;
-  height: 18px;
+  flex: none;
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -2438,18 +2390,15 @@ a.system-button {
   border-color: var(--accent-fill);
 }
 
-.system-row.is-danger .system-button {
-  border-color: color-mix(in srgb, var(--warn) 35%, var(--border));
-  background: color-mix(in srgb, var(--warn) 8%, var(--surface));
+.system-button.is-danger {
   color: var(--warn);
 }
 
-.system-row.is-danger .system-button:hover:not(:disabled) {
+.system-button.is-danger:hover:not(:disabled) {
   border-color: var(--warn);
 }
 
-.system-button.is-armed,
-.system-row.is-danger .system-button.is-armed {
+.system-button.is-armed {
   border-color: var(--warn);
   background: var(--warn);
   color: var(--bg);
@@ -2457,6 +2406,127 @@ a.system-button {
 
 .system-button:disabled {
   opacity: 0.5;
+}
+
+.idle-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+}
+
+.layout.is-idle {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-idle .activities > .section-head {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 12px 0 22px;
+}
+
+.is-idle .activities > .section-head::after,
+.is-idle .activities > .section-head .section-meta {
+  display: none;
+}
+
+.is-idle .activities > .section-head .section-title {
+  font-family: var(--font-display, inherit);
+  font-size: clamp(2rem, 1.5rem + 2vw, 2.9rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-transform: none;
+}
+
+.is-idle .activities > .activity-grid:not(.is-devices) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile {
+  min-height: 150px;
+  border-radius: calc(var(--radius) + 18px);
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.2), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
+  transition: border-color 0.15s, background-color 0.15s, transform 0.2s;
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile-main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile-icon {
+  width: 52px;
+  height: 52px;
+  margin-bottom: auto;
+  border-radius: calc(var(--radius) + 8px);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 30%, var(--accent-fill)), var(--accent-fill));
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-fill) 40%, transparent);
+  color: var(--on-accent);
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile-icon svg {
+  width: 27px;
+  height: 27px;
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile-name {
+  margin-top: 16px;
+  font-size: 1.04rem;
+  overflow-wrap: anywhere;
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile[data-state="OFF"] .badge {
+  display: none;
+}
+
+@media (hover: hover) {
+  .is-idle .activity-grid:not(.is-devices) .tile:hover {
+    transform: translateY(-3px);
+  }
+}
+
+@media (min-width: 700px) {
+  .is-idle .activities > .activity-grid:not(.is-devices) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .is-idle .activity-grid:not(.is-devices) .tile {
+    min-height: 206px;
+  }
+
+  .is-idle .activity-grid:not(.is-devices) .tile-main {
+    padding: 24px;
+  }
+
+  .is-idle .activity-grid:not(.is-devices) .tile-icon {
+    width: 72px;
+    height: 72px;
+  }
+
+  .is-idle .activity-grid:not(.is-devices) .tile-icon svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .is-idle .activity-grid:not(.is-devices) .tile-name {
+    font-size: 1.3rem;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.page:has(.layout.has-active) .system {
+  order: 1;
+  margin: 28px 0 0;
 }
 
 @media (min-width: 641px) and (max-width: 860px) {
@@ -2540,17 +2610,21 @@ a.system-button {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .system-row {
-    flex-wrap: wrap;
-    padding: 14px;
-  }
-
-  .system-text {
-    flex-basis: calc(100% - 38px);
+  .system {
+    flex-wrap: nowrap;
+    gap: 6px;
   }
 
   .system-button {
-    width: 100%;
+    flex: 1 1 auto;
+    gap: 6px;
+    padding: 6px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .system-button.is-armed svg {
+    display: none;
   }
 }
 

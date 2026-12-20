@@ -181,10 +181,11 @@ export function createServer({ remotes, publicDir, themes, defaultTheme, auth, v
       await remote.systemCommand(command);
       return sendJson(res, 200, { ok: true });
     }
-    if (parts.length === 3 && parts[0] === 'remotes' && method === 'GET' && ['profile', 'entities', 'integrations'].includes(parts[2])) {
+    if (parts.length === 3 && parts[0] === 'remotes' && method === 'GET' && ['profile', 'entities', 'integrations', 'backdrops'].includes(parts[2])) {
       const remote = findRemote(parts[1]);
       if (parts[2] === 'profile') return sendJson(res, 200, await remote.profilePages());
       if (parts[2] === 'entities') return sendJson(res, 200, await remote.entities());
+      if (parts[2] === 'backdrops') return sendJson(res, 200, await remote.backdrops());
       return sendJson(res, 200, await remote.integrations());
     }
     if (parts.length === 5 && parts[0] === 'remotes' && parts[2] === 'entities' && parts[4] === 'control') {

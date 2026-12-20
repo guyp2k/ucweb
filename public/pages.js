@@ -127,7 +127,7 @@ export function createPager(root, { onPress, onIndex, onBackground, imageUrl, on
       if (index === view.index) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
     });
-    onBackground?.(view.remoteId, page?.background ?? null);
+    onBackground?.(page?.background ?? null);
   }
 
   function go(index, { animate = true } = {}) {
@@ -707,7 +707,7 @@ export function createPager(root, { onPress, onIndex, onBackground, imageUrl, on
     track.replaceChildren();
     dots.replaceChildren();
     root.hidden = true;
-    onBackground?.(null, null);
+    onBackground?.(null);
   }
 
   prev.addEventListener('click', () => step(-1));

@@ -191,6 +191,8 @@ function toItem(item, index) {
   return view;
 }
 
+const backgroundKey = (file) => createHash('sha256').update(file).digest('hex').slice(0, 20);
+
 function toBackground(background) {
   const file = typeof background?.image === 'string' ? background.image.match(/^custom:([^/\\]+)$/)?.[1] : null;
   if (!file || file === '.' || file === '..') return null;
@@ -198,7 +200,7 @@ function toBackground(background) {
   return {
     file,
     view: {
-      key: createHash('sha256').update(file).digest('hex').slice(0, 20),
+      key: backgroundKey(file),
       scale: BACKGROUND_SCALES.has(background.scale) ? background.scale : 'fill',
       align: BACKGROUND_ALIGNS.has(background.align) ? background.align : 'center',
       dim: dim !== null && dim <= MAX_BACKGROUND_DIM ? dim : BACKGROUND_DIM,
@@ -208,7 +210,8 @@ function toBackground(background) {
 
 export function toPages(ui) {
   const pages = [];
-  const backgrounds = new Map();
+  const looks = [toBackground(ui?.background)].filter(Boolean);
+  const backgrounds = new Map(looks.map((look) => [look.view.key, look.file]));
   const commands = new Map();
   const entityIds = new Set();
   for (const page of Array.isArray(ui?.pages) ? ui.pages : []) {
@@ -227,10 +230,47 @@ export function toPages(ui) {
       if (item.entityId) entityIds.add(item.entityId);
     });
     const background = toBackground(page.background ?? ui.background);
-    if (background) backgrounds.set(background.view.key, background.file);
+    if (background) {
+      backgrounds.set(background.view.key, background.file);
+      looks.push(background);
+    }
     pages.push({ id: page.page_id, name: typeof page.name === 'string' && page.name ? page.name : null, grid: { width, height }, background: background?.view ?? null, items });
   }
-  return { pages, commands, backgrounds, entityIds: [...entityIds] };
+  return { pages, commands, backgrounds, looks, entityIds: [...entityIds] };
+}
+
+const nameWords = (name) => name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const fileWords = (file) => nameWords(file.replace(/\.[a-z0-9]+$/i, ''));
+const sameWords = (a, b) => a.length === b.length && a.every((word, index) => word === b[index]);
+
+function commonest(looks) {
+  const counts = new Map();
+  for (const look of looks) counts.set(look.file, (counts.get(look.file) ?? 0) + 1);
+  return looks.reduce((best, look) => (!best || counts.get(look.file) > counts.get(best.file) ? look : best), null);
+}
+
+export function pickBackdrops({ pages, looks, files }) {
+  const mainLooks = (ids) => commonest(ids.flatMap((id) => looks.get(id)?.slice(0, 1) ?? []));
+  const used = [...looks.values()].flat();
+  const named = (name) => {
+    const words = nameWords(name);
+    if (words.length === 0) return null;
+    const own = used.find((look) => sameWords(fileWords(look.file), words));
+    if (own) return own;
+    for (const look of used) {
+      const [set, ...rest] = fileWords(look.file);
+      if (rest.length === 0) continue;
+      const file = [look.file, ...files].find((candidate) => sameWords(fileWords(candidate), [set, ...words]));
+      if (file) return { file, view: { ...look.view, key: backgroundKey(file) } };
+    }
+    return null;
+  };
+  const fallback = mainLooks([...looks.keys()]);
+  const picked = new Map(pages.map((page) => {
+    const ids = page.items.flatMap((item) => (item.group ? item.group.items : [item])).map((item) => item.entityId);
+    return [page.id, named(page.name) ?? mainLooks(ids) ?? fallback];
+  }));
+  return { pages: picked, fallback };
 }
 
 const finite = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -774,6 +814,27 @@ export class Remote extends EventEmitter {
       `http://${this.#address}/api/resources/BackgroundImage/${encodeURIComponent(file)}`,
       { authorization: `Bearer ${this.#key}` },
     ));
+  }
+
+  async backdrops() {
+    const { pages } = await this.profilePages();
+    const looks = new Map();
+    for (const activityId of [...this.#state.activities.keys()]) {
+      try {
+        looks.set(activityId, (await this.#ui(activityId, 'activity')).looks);
+      } catch (error) {
+        if (error.status !== 502 && error.status !== 404) throw error;
+        this.emit('warning', error.message);
+      }
+    }
+    const { data } = await this.#optional('/api/resources/BackgroundImage');
+    const files = (Array.isArray(data) ? data : []).map((each) => each?.id).filter((id) => typeof id === 'string' && toBackground({ image: `custom:${id}` }));
+    const { pages: picked, fallback } = pickBackdrops({ pages, looks, files });
+    for (const look of [...picked.values(), fallback]) if (look) this.#backgrounds.set(look.view.key, look.file);
+    return {
+      pages: Object.fromEntries([...picked].map(([id, look]) => [id, look?.view ?? null])),
+      fallback: fallback?.view ?? null,
+    };
   }
 
   async playerCommand(entityId, action, value) {

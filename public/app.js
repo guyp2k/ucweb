@@ -61,6 +61,8 @@ const state = {
   query: '',
   tiles: null,
   stage: null,
+  pageBackground: null,
+  backdrops: new Map(),
   sheetsFromPager: false,
   buttons: null,
   buttonsKey: null,
@@ -203,6 +205,7 @@ function setSignedIn(signedIn) {
   $('sign-out').hidden = !signedIn;
   $('haptics-group').hidden = !signedIn || !canVibrate(navigator, touchScreen());
   if (!signedIn) $('banner').hidden = true;
+  if (!signedIn) state.stage.show(null);
 }
 
 function showLogin(pinConfigured) {
@@ -293,6 +296,7 @@ function connect() {
       state.profiles.clear();
       state.listed.clear();
       state.integrations.clear();
+      state.backdrops.clear();
       state.store.clear();
       state.remotes = new Map(message.remotes.map((remote) => [remote.id, remote]));
       state.order = message.remotes.map((remote) => remote.id);
@@ -305,17 +309,20 @@ function connect() {
         state.profiles.delete(message.remote.id);
         state.listed.delete(message.remote.id);
         state.integrations.delete(message.remote.id);
+        state.backdrops.delete(message.remote.id);
       }
       state.remotes.set(message.remote.id, message.remote);
     } else if (message.type === 'entity') {
       applyEntity(message.remote, message.entity);
       return;
     } else if (message.type === 'pages') {
+      refreshBackdrops(message.remote);
       if (state.pagesKey === `${message.remote}\n${message.activity}`) refreshPages();
       return;
     } else if (message.type === 'profile') {
       const remote = state.remotes.get(message.remote);
       if (remote) loadProfile(remote);
+      refreshBackdrops(message.remote);
       return;
     } else if (message.type === 'integrations') {
       const remote = state.remotes.get(message.remote);
@@ -807,6 +814,36 @@ async function loadProfile(remote) {
   if (remote.id === state.remoteId) render();
 }
 
+async function loadBackdrops(remote) {
+  const entry = { data: state.backdrops.get(remote.id)?.data ?? null };
+  state.backdrops.set(remote.id, entry);
+  try {
+    const data = await api(`/api/remotes/${encodeURIComponent(remote.id)}/backdrops`);
+    if (state.backdrops.get(remote.id) !== entry) return;
+    entry.data = data;
+    renderStage();
+  } catch (error) {
+    console.warn(`The backgrounds of ${remote.name ?? remote.address} could not be read: ${error.message}`);
+  }
+}
+
+function refreshBackdrops(remoteId) {
+  const remote = state.remotes.get(remoteId);
+  if (remote?.online && state.backdrops.has(remoteId)) loadBackdrops(remote);
+}
+
+function renderStage() {
+  const remote = currentRemote();
+  if (!remote || $('shell').hidden) {
+    state.stage.show(null);
+    return;
+  }
+  if (remote.online && !state.backdrops.has(remote.id)) loadBackdrops(remote);
+  const backdrops = state.backdrops.get(remote.id)?.data;
+  const background = state.pageBackground ?? backdrops?.pages[screenOf(remote).page?.id] ?? backdrops?.fallback ?? null;
+  state.stage.show(background && `/api/remotes/${encodeURIComponent(remote.id)}/backgrounds/${background.key}`, background);
+}
+
 async function loadEntityList(remote) {
   if (state.listed.get(remote.id) === 'loading') return;
   state.listed.set(remote.id, 'loading');
@@ -1104,8 +1141,14 @@ function renderControl(remote) {
   const target = controlledTarget(remote);
   const head = $('control-head');
   const pad = $('pad');
-  $('control').classList.toggle('is-active', Boolean(target));
-  document.querySelector('.layout').classList.toggle('has-active', Boolean(target));
+  const idle = !target;
+  const label = remote ? remote.name ?? remote.address : '';
+  $('control').classList.toggle('is-active', !idle);
+  $('control').hidden = idle;
+  document.querySelector('.layout').classList.toggle('has-active', !idle);
+  document.querySelector('.layout').classList.toggle('is-idle', idle);
+  $('idle-note').hidden = !idle;
+  if (remote) $('idle-note').textContent = remote.online ? 'No activity is running.' : `${label} is offline.`;
   if (!target || !remote?.online) {
     pad.hidden = true;
     state.buttonsKey = null;
@@ -1113,10 +1156,7 @@ function renderControl(remote) {
     state.pager.clear();
     closePagerSheets();
     applyView();
-    const message = !remote?.online && remote
-      ? `${remote.name ?? remote.address} is offline.`
-      : 'Nothing is running. Start an activity to use the controls.';
-    head.replaceChildren(el('p', 'empty', message));
+    head.replaceChildren(...(idle ? [] : [el('p', 'empty', `${label} is offline.`)]));
     return;
   }
   const title = el('div', 'control-title');
@@ -1146,12 +1186,11 @@ function renderControl(remote) {
 function renderSectionMeta(remote) {
   $('status-meta').textContent = remote ? remote.name ?? remote.address : '';
   $('control-meta').textContent = remote ? remote.name ?? remote.address : '';
-  $('system-meta').textContent = remote ? remote.name ?? remote.address : '';
 }
 
 const SYSTEM_ACTIONS = {
   REBOOT: { label: 'Reboot', confirm: 'Tap to confirm', done: 'is rebooting.' },
-  POWER_OFF: { label: 'Power off', confirm: 'Tap to confirm', done: 'is powering off. Turn it back on at the remote.' },
+  POWER_OFF: { label: 'Power Off', confirm: 'Tap to confirm', done: 'is powering off. Turn it back on at the remote.' },
 };
 const CONFIRM_MS = 4000;
 
@@ -1218,6 +1257,7 @@ function render() {
   renderMain(remote);
   renderControl(remote);
   renderSystem(remote);
+  renderStage();
 }
 
 async function press(button, { repeat = false, long = false } = {}) {
@@ -1441,7 +1481,10 @@ async function boot() {
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
-    onBackground: (remoteId, background) => state.stage.show(background && `/api/remotes/${encodeURIComponent(remoteId)}/backgrounds/${background.key}`, background),
+    onBackground: (background) => {
+      state.pageBackground = background;
+      renderStage();
+    },
     onOpenPlayer: openPlayer,
     onPlayer: (entityId, action, value) => {
       const remote = currentRemote();

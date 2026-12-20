@@ -67,7 +67,7 @@ test('the see-through look is used only while a background is showing', async ()
   const root = css.match(/:root \{([^}]*)\}/)[1];
   assert.match(root, /--glass: var\(--surface-glass\);/);
   assert.match(css, /html\.has-stage \{[^}]*--glass: color-mix\(/);
-  for (const selector of ['.tile', '.status', '.control-panel', '.system-panel']) {
+  for (const selector of ['.tile', '.status', '.control-panel', '.system-button']) {
     const rule = css.match(new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`))[1];
     assert.match(rule, /background: var\(--(glass|glass-panel)\);/, selector);
   }
@@ -78,7 +78,7 @@ test('phones never blur what is behind a panel, which is slow on them', async ()
   assert.match(css.match(/:root \{([^}]*)\}/)[1], /--glass-blur: none;/);
   const wide = css.slice(css.indexOf('@media (min-width: 900px) {'));
   assert.match(wide, /--glass-blur: blur\(/);
-  for (const selector of ['.tile', '.status', '.control-panel', '.system-panel']) {
+  for (const selector of ['.tile', '.status', '.control-panel', '.system-button']) {
     assert.match(css.match(new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`))[1], /backdrop-filter: var\(--glass-blur\);/, selector);
   }
 });
