@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { Remote, toPages } from '../src/remote.js';
+import { pickBackdrops, Remote, toPages } from '../src/remote.js';
 import { activity, HOSTNAME, KEY, startFakeRemote, waitFor } from './helpers/fake-remote.js';
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
@@ -87,4 +87,49 @@ test('a remote device\'s own pages keep their default background', async () => {
   });
   const { pages } = await remote.pages('remote.avr', 'device');
   assert.equal(pages[0].background?.dim, 25);
+});
+
+const look = (file) => toPages({ background: { image: `custom:${file}`, dim: 25 } }).looks;
+const menuPage = (name, ...ids) => ({ id: name, name, items: ids.map((entityId) => ({ entityId })) });
+const picks = (options) => {
+  const { pages, fallback } = pickBackdrops({ files: [], ...options });
+  return { ...Object.fromEntries([...pages].map(([id, each]) => [id, each?.file ?? null])), fallback: fallback?.file ?? null };
+};
+
+test('a menu page gets the image with its own name from the set the activities use, never a same-named image from elsewhere', () => {
+  const looks = new Map([['a', look('bg14-watch.png')]]);
+  const files = ['music.jpg', 'title13-music.png', 'bg14-music.png', 'bg14-smart-home.png', 'title13-LMS.png'];
+  assert.deepEqual(picks({ looks, files, pages: [menuPage('Music'), menuPage('Smart Home'), menuPage('LMS')] }), {
+    Music: 'bg14-music.png', 'Smart Home': 'bg14-smart-home.png', LMS: 'bg14-watch.png', fallback: 'bg14-watch.png',
+  });
+});
+
+test('a menu page without an image of its own gets the one most of its activities use, also inside groups', () => {
+  const looks = new Map([['a', look('x.png')], ['b', look('y.png')], ['c', look('y.png')], ['d', look('x.png')], ['e', look('x.png')]]);
+  const grouped = { id: 'G', name: 'G', items: [{ group: { items: [{ entityId: 'b' }] } }] };
+  assert.deepEqual(picks({ looks, pages: [menuPage('One', 'a', 'b', 'c'), menuPage('Lights', 'light.1'), grouped] }), {
+    One: 'y.png', Lights: 'x.png', G: 'y.png', fallback: 'x.png',
+  });
+  assert.deepEqual(picks({ looks: new Map([['a', []]]), files: ['bg14-one.png'], pages: [menuPage('One', 'a')] }), { One: null, fallback: null });
+});
+
+test('an image picked for a menu page keeps the dimming of its set and can be read from the remote', async () => {
+  await connect({
+    uis: { 'act.tv': { background: { image: 'custom:bg-watch.png', dim: 25 }, pages: [page('a')] } },
+    backgroundImages: { 'bg-watch.png': PNG, 'bg-lights.png': PNG },
+    profiles: [{ profile_id: 'home', name: 'Home' }],
+    profilePages: { home: [{ page_id: 'n1', profile_id: 'home', name: 'Lights', pos: 1, items: [] }] },
+  });
+  const { pages, fallback } = await remote.backdrops();
+  assert.equal(pages.n1.dim, 25);
+  assert.notEqual(pages.n1.key, fallback.key);
+  for (const { key } of [pages.n1, fallback]) assert.deepEqual((await remote.backgroundImage(key)).body, PNG);
+});
+
+test('one activity whose pages cannot be read does not cost the others their backgrounds', async () => {
+  await connect({
+    activities: [activity('act.broken', 'Broken'), activity('act.tv', 'Watch TV')],
+    uis: { 'act.tv': { background: { image: 'custom:a.png' }, pages: [] } },
+  });
+  assert.ok((await remote.backdrops()).fallback);
 });

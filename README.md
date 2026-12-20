@@ -7,6 +7,8 @@ every entity and integration, and watch every remote's status live.
 
 ![ucweb on a desktop: the menu with the remote's pages, the status bar, activities and the Now Playing page](docs/screenshots/desktop.webp)
 
+![The launcher with nothing running: a page of activities as large cards over its background](docs/screenshots/desktop-launcher.webp)
+
 <p align="center">
   <img src="docs/screenshots/phone-now.webp" width="240" alt="Activity page with a media widget and its controls">
   <img src="docs/screenshots/phone-player.webp" width="240" alt="Full player with seek, transport, volume and source">
@@ -49,7 +51,10 @@ The screenshots use made-up remotes, activities and music.
   Apps are shown by name, never by logo. The last page you looked at is remembered for each activity.
 - **Page backgrounds** (remote firmware 2.14): the background image of the open page, or its activity's default, fills the
   whole window, with the scale, position and dimming chosen on the remote. Panels and buttons turn to glass over it, and
-  ucweb dims the image further where the text would be hard to read.
+  ucweb dims the image further where the text would be hard to read. With nothing running, each page of the menu gets the
+  image that carries its name in the set your activities use (next to `bg-watch.png`, a page called Music gets
+  `bg-music.png`), or else the one its activities use most.
+- **Launcher**: with nothing running, a page of activities is a grid of large cards, one tap to start.
 - **Side by side on a wide screen**: a page with a full-width player shows the player on the left and its buttons on the
   right. Other pages keep the arrangement of the remote.
 - **Toggle and color wheel widgets** (remote firmware 2.15): a toggle shows whether a light, switch, player,
@@ -280,7 +285,7 @@ disconnected, error) as it changes.
   <img src="docs/screenshots/phone-integrations.webp" width="240" alt="Integrations with version, developer and state">
 </p>
 
-**Remote panel.** At the bottom of the page: open the remote's own web configurator, reboot the remote, or power
+**Remote buttons.** Under the status line, or at the bottom while something is running: open the remote's own web configurator, reboot the remote, or power
 it off. Reboot and power off ask you to tap twice.
 
 **On your phone's home screen.** On an iPhone, open ucweb in Safari, tap Share, then **Add to Home Screen**: it

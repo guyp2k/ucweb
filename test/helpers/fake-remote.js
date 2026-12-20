@@ -122,6 +122,9 @@ export async function startFakeRemote({
       res.writeHead(200, { 'content-type': 'image/png' });
       return res.end(found);
     }
+    if (url.pathname === '/api/resources/BackgroundImage' && req.method === 'GET') {
+      return send(res, 200, Object.entries(backgroundImages).map(([id, body]) => ({ type: 'BackgroundImage', id, size: body.length })));
+    }
     const ui = url.pathname.match(/^\/api\/activities\/([^/]+)\/ui$/);
     if (ui && req.method === 'GET') {
       state.uiRequests += 1;

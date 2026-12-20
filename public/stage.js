@@ -93,7 +93,9 @@ export function createStage(root, { html = document.documentElement } = {}) {
       else image.addEventListener('animationend', drop, { once: true });
     }, { once: true });
     image.addEventListener('error', () => {
-      if (wanted === key) clear();
+      if (wanted !== key) return;
+      clear();
+      wanted = key;
     }, { once: true });
     image.src = url;
   }
