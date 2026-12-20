@@ -8,7 +8,7 @@ import { createChooser } from './chooser.js';
 import { createPlayer } from './player.js';
 import { createDeviceTiles, icon, iconFor, renderIntegrations, stateLabel, TYPE_ICONS, TYPE_LABELS } from './devices.js';
 import { activityIconFor, pageIconFor } from './icons.js';
-import { createStage } from './stage.js';
+import { createBackdropChoice, createStage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,7 +61,7 @@ const state = {
   query: '',
   tiles: null,
   stage: null,
-  pageBackground: null,
+  backdropChoice: createBackdropChoice(),
   backdrops: new Map(),
   sheetsFromPager: false,
   buttons: null,
@@ -508,6 +508,7 @@ async function setPower(remote, activity, on) {
 
 function focusControl(target) {
   state.control = target;
+  state.backdropChoice.useActivity();
   render();
   if (matchMedia('(max-width: 899px)').matches) $('control').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -590,6 +591,7 @@ function setScreen(id) {
   const saved = savedScreens();
   saved[remote.id] = id;
   save(STORAGE.screen, JSON.stringify(saved));
+  state.backdropChoice.useMenu();
   closeNav();
   render();
   const section = navPinned() ? null : document.querySelector(id === 'entities' || id === 'integrations' ? '#browse' : '.activities');
@@ -840,7 +842,7 @@ function renderStage() {
   }
   if (remote.online && !state.backdrops.has(remote.id)) loadBackdrops(remote);
   const backdrops = state.backdrops.get(remote.id)?.data;
-  const background = state.pageBackground ?? backdrops?.pages[screenOf(remote).page?.id] ?? backdrops?.fallback ?? null;
+  const background = state.backdropChoice.pick({ menu: backdrops?.pages[screenOf(remote).page?.id], fallback: backdrops?.fallback });
   state.stage.show(background && `/api/remotes/${encodeURIComponent(remote.id)}/backgrounds/${background.key}`, background);
 }
 
@@ -1481,8 +1483,8 @@ async function boot() {
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
-    onBackground: (background) => {
-      state.pageBackground = background;
+    onBackground: (id, background) => {
+      state.backdropChoice.open(id, background);
       renderStage();
     },
     onOpenPlayer: openPlayer,

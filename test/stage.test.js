@@ -4,7 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ICONS, activityIconFor } from '../public/icons.js';
-import { contrast, mix, veilFor } from '../public/stage.js';
+import { contrast, createBackdropChoice, mix, veilFor } from '../public/stage.js';
 import { splitAt } from '../public/layout.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -81,4 +81,32 @@ test('phones never blur what is behind a panel, which is slow on them', async ()
   for (const selector of ['.tile', '.status', '.control-panel', '.system-button']) {
     assert.match(css.match(new RegExp(`\\n${selector.replace('.', '\\.')} \\{([^}]*)\\}`))[1], /backdrop-filter: var\(--glass-blur\);/, selector);
   }
+});
+
+test('the background follows whichever was used last, the menu or the pages of the running activity', () => {
+  const choice = createBackdropChoice();
+  const seen = () => choice.pick({ menu: 'menu', fallback: 'fallback' });
+  assert.equal(seen(), 'menu', 'nothing running');
+  choice.open('music p1', 'activity');
+  assert.equal(seen(), 'activity', 'an activity opens');
+  choice.useMenu();
+  assert.equal(seen(), 'menu', 'a menu page is clicked');
+  choice.open('music p1', 'activity');
+  assert.equal(seen(), 'menu', 'the same page is only refreshed');
+  choice.open('music p2', 'activity');
+  assert.equal(seen(), 'activity', 'a swipe, also to a page with the same image');
+  choice.useMenu();
+  choice.useActivity();
+  assert.equal(seen(), 'activity', 'the running activity is tapped');
+});
+
+test('without an image for the side used last, the background is the other side\'s, then the fallback', () => {
+  const choice = createBackdropChoice();
+  choice.open('music p1', 'activity');
+  choice.useMenu();
+  assert.equal(choice.pick({ fallback: 'fallback' }), 'activity');
+  choice.open('music p2', null);
+  assert.equal(choice.pick({ menu: 'menu' }), 'menu');
+  assert.equal(choice.pick({ fallback: 'fallback' }), 'fallback');
+  assert.equal(choice.pick(), null);
 });
