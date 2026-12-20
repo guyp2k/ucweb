@@ -76,7 +76,7 @@ test('a one-color drawing on a clear ground follows the theme, a logo or a fille
 test('the integrations ucweb has its own tile for have that file, in the style of the other tiles', async () => {
   const devices = await readFile(new URL('../public/devices.js', import.meta.url), 'utf8');
   const tiles = [...devices.match(/INTEGRATION_TILES = \{([^}]*)\}/)[1].matchAll(/'([^']+)': '([^']+)'/g)].map(([, name, file]) => [name, file]);
-  assert.deepEqual(tiles.map(([name]) => name), ['Apple TV', 'Philips Hue']);
+  assert.deepEqual(tiles.map(([name]) => name), ['Android TV', 'Apple TV', 'Bang & Olufsen', 'Global Caché IR devices', 'Philips Hue', 'Roku']);
   for (const [, file] of tiles) {
     const drawing = await readFile(new URL(`../public/icons/integrations/${file}.svg`, import.meta.url), 'utf8');
     assert.match(drawing, /^<svg [^>]*viewBox="0 0 90 90" width="90" height="90"><defs><linearGradient .*<rect x="1" y="1" width="88" height="88" rx="20" fill="url\(#bg\)"\/>/, file);

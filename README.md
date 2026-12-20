@@ -248,8 +248,9 @@ page. ucweb remembers the last page per activity.
 their colors; a one-color drawing, such as a white HDMI plug, takes the theme's text color so it stays visible on light
 themes. For the remote's built-in icons, or an image it no longer has, ucweb draws its own in the current theme, from
 what the button does: the input it selects (HDMI, USB, optical, RCA, XLR, Bluetooth...) or the command it sends (home,
-back, menu, settings). An app without an image appears by name. The Apple TV
-and Philips Hue integrations come without an image, so ucweb brings its own for those two.
+back, menu, settings). An app without an image appears by name. Six built-in
+integrations come without an image, so ucweb brings its own for them: Android TV, Apple TV, Bang & Olufsen, Global
+Caché, Philips Hue and Roku.
 
 **Media.** A media widget shows artwork, title, artist and live progress, with previous, play and pause, next,
 shuffle, repeat, the library and the source picker underneath, each only when that player supports it. Tap the

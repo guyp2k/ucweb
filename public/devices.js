@@ -65,7 +65,14 @@ export function iconOr(key, source, iconUrl) {
   return file ? remoteIcon(iconUrl(file), { fallback: () => icon(key) }) : icon(key);
 }
 
-const INTEGRATION_TILES = { 'Apple TV': 'apple-tv', 'Philips Hue': 'philips-hue' };
+const INTEGRATION_TILES = {
+  'Android TV': 'android-tv',
+  'Apple TV': 'apple-tv',
+  'Bang & Olufsen': 'bang-olufsen',
+  'Global Caché IR devices': 'global-cache',
+  'Philips Hue': 'philips-hue',
+  'Roku': 'roku',
+};
 
 function integrationIcon(item, iconUrl) {
   const named = item.icon?.startsWith('uc:') ? UC_NAMES[item.icon.slice(3).toLowerCase()] : null;
