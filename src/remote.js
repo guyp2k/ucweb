@@ -267,8 +267,9 @@ export function pickBackdrops({ pages, looks, files }) {
   };
   const fallback = mainLooks([...looks.keys()]);
   const picked = new Map(pages.map((page) => {
-    const ids = page.items.flatMap((item) => (item.group ? item.group.items : [item])).map((item) => item.entityId);
-    return [page.id, named(page.name) ?? mainLooks(ids) ?? fallback];
+    const items = page.items.flatMap((item) => (item.group ? item.group.items : [item]));
+    const onlyPlayers = items.length > 0 && items.every((item) => item.type === 'media_player');
+    return [page.id, named(page.name) ?? (onlyPlayers ? named('music') : null) ?? mainLooks(items.map((item) => item.entityId)) ?? fallback];
   }));
   return { pages: picked, fallback };
 }
