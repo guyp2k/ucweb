@@ -10,6 +10,7 @@ const WHEEL_THRESHOLD = 60;
 const WHEEL_LOCK_MS = 480;
 const WIDGET_CLASSES = { media_player: 'page-media', sensor: 'page-sensor', select: 'page-select', toggle: 'page-toggle', color_wheel: 'page-color' };
 const CONFIRM_MS = 4000;
+const REMOTE_SCREEN_WIDTH = 480;
 const LIVE_MS = 200;
 const HUE_STEP = 10;
 const SATURATION_STEP = 16;
@@ -48,7 +49,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const REPEAT_NEXT = { OFF: 'ALL', ALL: 'ONE', ONE: 'OFF' };
 
-export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, onPlayer, onColor }) {
+export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, onOpenPlayer, onPlayer, onColor }) {
   const title = el('div', 'pages-title');
   const name = el('h4', 'pages-name');
   const count = el('span', 'pages-count');
@@ -613,6 +614,25 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     return node;
   }
 
+  function backgroundOf(section, { key, scale, align, dim }) {
+    const layer = el('div', 'page-background');
+    layer.dataset.scale = scale;
+    layer.dataset.align = align;
+    const image = el('img', 'page-background-image');
+    image.alt = '';
+    image.decoding = 'async';
+    image.addEventListener('load', () => {
+      if (scale === 'none') image.style.width = `${(image.naturalWidth / REMOTE_SCREEN_WIDTH) * 100}%`;
+      section.classList.add('has-background');
+    }, { once: true });
+    image.addEventListener('error', () => layer.remove(), { once: true });
+    image.src = backgroundUrl(view.remoteId, key);
+    const shade = el('div', 'page-background-shade');
+    shade.style.opacity = String(dim / 100);
+    layer.append(image, shade);
+    return layer;
+  }
+
   function buildPage(page, index, total, widest) {
     const section = el('section', 'pages-slide');
     section.setAttribute('role', 'group');
@@ -626,6 +646,10 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
       const node = buildItem(page, item, order);
       if (node) grid.append(node);
     });
+    if (page.background) {
+      section.classList.add('is-framed');
+      section.append(backgroundOf(section, page.background));
+    }
     section.append(grid);
     return section;
   }

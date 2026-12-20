@@ -36,6 +36,10 @@ const REMOTE_TEMPERATURE_UNITS = { METRIC: '°C', UK: '°C', US: '°F' };
 const TARGET_COMMANDS = { '°C': 'climate.target_temperature_c', '°F': 'climate.target_temperature_f' };
 const SYSTEM_COMMANDS = new Set(['REBOOT', 'POWER_OFF']);
 const ITEM_TYPES = new Set(['text', 'icon', ...Object.keys(WIDGET_TARGETS)]);
+const BACKGROUND_SCALES = new Set(['fill', 'fit', 'none']);
+const BACKGROUND_ALIGNS = new Set(['top', 'center', 'bottom']);
+const BACKGROUND_DIM = 40;
+const MAX_BACKGROUND_DIM = 80;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const REPEAT_MODES = new Set(['OFF', 'ALL', 'ONE']);
@@ -186,8 +190,24 @@ function toItem(item, index) {
   return view;
 }
 
+function toBackground(background) {
+  const file = typeof background?.image === 'string' ? background.image.match(/^custom:([^/\\]+)$/)?.[1] : null;
+  if (!file || file === '.' || file === '..') return null;
+  const dim = whole(background.dim, 0);
+  return {
+    file,
+    view: {
+      key: createHash('sha256').update(file).digest('hex').slice(0, 20),
+      scale: BACKGROUND_SCALES.has(background.scale) ? background.scale : 'fill',
+      align: BACKGROUND_ALIGNS.has(background.align) ? background.align : 'center',
+      dim: dim !== null && dim <= MAX_BACKGROUND_DIM ? dim : BACKGROUND_DIM,
+    },
+  };
+}
+
 export function toPages(ui) {
   const pages = [];
+  const backgrounds = new Map();
   const commands = new Map();
   const entityIds = new Set();
   for (const page of Array.isArray(ui?.pages) ? ui.pages : []) {
@@ -205,9 +225,11 @@ export function toPages(ui) {
       }
       if (item.entityId) entityIds.add(item.entityId);
     });
-    pages.push({ id: page.page_id, name: typeof page.name === 'string' && page.name ? page.name : null, grid: { width, height }, items });
+    const background = toBackground(page.background ?? ui.background);
+    if (background) backgrounds.set(background.view.key, background.file);
+    pages.push({ id: page.page_id, name: typeof page.name === 'string' && page.name ? page.name : null, grid: { width, height }, background: background?.view ?? null, items });
   }
-  return { pages, commands, entityIds: [...entityIds] };
+  return { pages, commands, backgrounds, entityIds: [...entityIds] };
 }
 
 const finite = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
@@ -223,6 +245,7 @@ function deviceCommand(entity, command) {
 export function deviceInterface(entity) {
   const pages = Array.isArray(entity?.options?.user_interface?.pages) ? entity.options.user_interface.pages : [];
   return {
+    background: entity?.options?.user_interface?.background,
     pages: pages.map((page) => ({
       ...page,
       items: (Array.isArray(page?.items) ? page.items : []).map((item) => {
@@ -598,6 +621,7 @@ export class Remote extends EventEmitter {
   #uis = new Map();
   #watched = new Map();
   #images = new Map();
+  #backgrounds = new Map();
   #browseMemory = new Map();
   #artKeys = new Map();
   #entityLoad = null;
@@ -694,6 +718,7 @@ export class Remote extends EventEmitter {
 
   async pages(targetId, kind = 'activity') {
     const ui = await this.#ui(targetId, kind);
+    for (const [key, file] of ui.backgrounds) this.#backgrounds.set(key, file);
     const now = Date.now();
     const entities = {};
     await Promise.all(ui.entityIds.map(async (entityId) => {
@@ -739,6 +764,15 @@ export class Remote extends EventEmitter {
     const image = { url, ...(await this.#loadImage(url)) };
     this.#images.set(entityId, image);
     return image;
+  }
+
+  async backgroundImage(key) {
+    const file = this.#backgrounds.get(key);
+    if (!file) throw new HttpError(404, 'That background is not from a page that is open.');
+    return this.#readImage(await this.#fetchArtwork(
+      `http://${this.#address}/api/resources/BackgroundImage/${encodeURIComponent(file)}`,
+      { authorization: `Bearer ${this.#key}` },
+    ));
   }
 
   async playerCommand(entityId, action, value) {
@@ -812,7 +846,10 @@ export class Remote extends EventEmitter {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new HttpError(502, 'The artwork address is not a web address.');
     parsed.username = '';
     parsed.password = '';
-    const response = await this.#fetchArtwork(parsed.href, login ? { authorization: `Basic ${Buffer.from(login).toString('base64')}` } : {});
+    return this.#readImage(await this.#fetchArtwork(parsed.href, login ? { authorization: `Basic ${Buffer.from(login).toString('base64')}` } : {}));
+  }
+
+  async #readImage(response) {
     if (!response.ok) throw new HttpError(502, `The artwork answered HTTP ${response.status}.`);
     const declared = response.headers.get('content-type');
     if (declared && !imageType(declared)) throw new HttpError(502, 'The artwork is in a format ucweb does not show.');

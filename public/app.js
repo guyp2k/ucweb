@@ -1432,6 +1432,7 @@ async function boot() {
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
+    backgroundUrl: (remoteId, key) => `/api/remotes/${encodeURIComponent(remoteId)}/backgrounds/${key}`,
     onOpenPlayer: openPlayer,
     onPlayer: (entityId, action, value) => {
       const remote = currentRemote();
