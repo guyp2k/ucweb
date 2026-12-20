@@ -213,6 +213,10 @@ test('browsing needs a session and a player on an open page that can browse; pic
   assert.equal((await authed(`${base2}/browse`)).status, 409);
   assert.equal((await authed(`${base2}/browse?page=0`)).status, 409);
   assert.equal((await authed(`${base2}/thumbs/not-a-key`)).status, 400);
+  const pictures = base2.replace(/\/entities\/.*$/, '/backgrounds');
+  assert.equal((await authed(`${pictures}/not-a-key`)).status, 400);
+  assert.equal((await authed(`${pictures}/${'a'.repeat(20)}`)).status, 404);
+  assert.equal((await fetch(`${base}${pictures}/${'a'.repeat(20)}`)).status, 401);
   assert.equal((await authed(`${base2}/thumbs/${'a'.repeat(20)}`)).status, 404);
   assert.equal((await authed(`/api/remotes/${encodeURIComponent(fake.address)}/entities/media.tv/player`, { method: 'POST', body: '{"action":"play_media","value":{"mediaId":"x","mediaType":null}}' })).status, 409);
 });

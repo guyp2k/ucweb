@@ -213,6 +213,10 @@ export function createServer({ remotes, publicDir, themes, defaultTheme, auth, v
       if (!/^[0-9a-f]{20}$/.test(parts[5])) throw new HttpError(400, 'That is not a picture key.');
       return sendImage(res, await findRemote(parts[1]).thumbnail(parts[3], parts[5]), 'private, max-age=86400');
     }
+    if (parts.length === 4 && parts[0] === 'remotes' && parts[2] === 'backgrounds' && method === 'GET') {
+      if (!/^[0-9a-f]{20}$/.test(parts[3])) throw new HttpError(400, 'That is not a picture key.');
+      return sendImage(res, await findRemote(parts[1]).backgroundImage(parts[3]), 'private, max-age=3600');
+    }
     if (parts.length === 5 && parts[0] === 'remotes' && parts[2] === 'entities' && parts[4] === 'player') {
       const remote = findRemote(parts[1]);
       if (method !== 'POST') throw new HttpError(405, `${method} is not allowed here.`);
