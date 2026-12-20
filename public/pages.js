@@ -1,4 +1,5 @@
 import { ICONS, resolveIcon } from './icons.js';
+import { splitAt } from './layout.js';
 import { snapshotAge } from './camera.js';
 import { colorAt, cssColor, spotFor } from './color.js';
 
@@ -10,7 +11,6 @@ const WHEEL_THRESHOLD = 60;
 const WHEEL_LOCK_MS = 480;
 const WIDGET_CLASSES = { media_player: 'page-media', sensor: 'page-sensor', select: 'page-select', toggle: 'page-toggle', color_wheel: 'page-color' };
 const CONFIRM_MS = 4000;
-const REMOTE_SCREEN_WIDTH = 480;
 const LIVE_MS = 200;
 const HUE_STEP = 10;
 const SATURATION_STEP = 16;
@@ -49,7 +49,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const REPEAT_NEXT = { OFF: 'ALL', ALL: 'ONE', ONE: 'OFF' };
 
-export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, onOpenPlayer, onPlayer, onColor }) {
+export function createPager(root, { onPress, onIndex, onBackground, imageUrl, onOpenPlayer, onPlayer, onColor }) {
   const title = el('div', 'pages-title');
   const name = el('h4', 'pages-name');
   const count = el('span', 'pages-count');
@@ -127,6 +127,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, o
       if (index === view.index) dot.setAttribute('aria-current', 'true');
       else dot.removeAttribute('aria-current');
     });
+    onBackground?.(view.remoteId, page?.background ?? null);
   }
 
   function go(index, { animate = true } = {}) {
@@ -314,7 +315,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, o
     if (camera) {
       if (entity.imageAt !== null && entity.imageAt !== undefined) node.append(ageBadge(entity.imageAt));
     } else if (playing) {
-      node.append(badge);
+      body.append(badge);
     }
     node.classList.toggle('has-art', Boolean(hasArt));
     node.dataset.state = stateName;
@@ -606,31 +607,11 @@ export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, o
       }
       fillWidget(node, item);
     }
-    node.style.gridColumn = `${item.x + 1} / span ${width}`;
-    node.style.gridRow = `${item.y + 1} / span ${height}`;
+    for (const [name, value] of Object.entries({ x: item.x, y: item.y, w: width, h: height })) node.style.setProperty(`--${name}`, String(value));
     node.style.setProperty('--order', String(Math.min(order, 24)));
     if (height >= 3 || (height >= 2 && width <= 2)) node.classList.add('is-tall');
     if (width >= 3) node.classList.add('is-wide');
     return node;
-  }
-
-  function backgroundOf(section, { key, scale, align, dim }) {
-    const layer = el('div', 'page-background');
-    layer.dataset.scale = scale;
-    layer.dataset.align = align;
-    const image = el('img', 'page-background-image');
-    image.alt = '';
-    image.decoding = 'async';
-    image.addEventListener('load', () => {
-      if (scale === 'none') image.style.width = `${(image.naturalWidth / REMOTE_SCREEN_WIDTH) * 100}%`;
-      section.classList.add('has-background');
-    }, { once: true });
-    image.addEventListener('error', () => layer.remove(), { once: true });
-    image.src = backgroundUrl(view.remoteId, key);
-    const shade = el('div', 'page-background-shade');
-    shade.style.opacity = String(dim / 100);
-    layer.append(image, shade);
-    return layer;
   }
 
   function buildPage(page, index, total, widest) {
@@ -642,14 +623,17 @@ export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, o
     grid.style.setProperty('--cols', String(page.grid.width));
     grid.style.setProperty('--rows', String(page.grid.height));
     grid.style.setProperty('--span', String(page.grid.width / widest));
+    const split = splitAt(page);
+    const parts = split === null ? [grid] : [el('div', 'page-part is-player'), el('div', 'page-part is-keys')];
+    if (split !== null) {
+      grid.classList.add('is-split');
+      grid.style.setProperty('--split', String(split));
+      grid.append(...parts);
+    }
     page.items.forEach((item, order) => {
       const node = buildItem(page, item, order);
-      if (node) grid.append(node);
+      if (node) parts[split !== null && item.y >= split ? 1 : 0].append(node);
     });
-    if (page.background) {
-      section.classList.add('is-framed');
-      section.append(backgroundOf(section, page.background));
-    }
     section.append(grid);
     return section;
   }
@@ -723,6 +707,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, backgroundUrl, o
     track.replaceChildren();
     dots.replaceChildren();
     root.hidden = true;
+    onBackground?.(null, null);
   }
 
   prev.addEventListener('click', () => step(-1));

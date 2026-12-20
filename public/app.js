@@ -7,7 +7,8 @@ import { createBrowser } from './browser.js';
 import { createChooser } from './chooser.js';
 import { createPlayer } from './player.js';
 import { createDeviceTiles, icon, iconFor, renderIntegrations, stateLabel, TYPE_ICONS, TYPE_LABELS } from './devices.js';
-import { pageIconFor } from './icons.js';
+import { activityIconFor, pageIconFor } from './icons.js';
+import { createStage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -59,6 +60,7 @@ const state = {
   filter: 'all',
   query: '',
   tiles: null,
+  stage: null,
   sheetsFromPager: false,
   buttons: null,
   buttonsKey: null,
@@ -160,6 +162,7 @@ function applyTheme(id) {
   const updateThemeColor = () => {
     const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
     if (background) document.querySelector('meta[name="theme-color"]').content = background;
+    state.stage?.refresh();
   };
   const href = `/themes/${id}/theme.css`;
   if (link.getAttribute('href') === href) {
@@ -511,7 +514,9 @@ function activityTile(remote, activity, target) {
   const main = el('button', 'tile-main');
   main.type = 'button';
   main.disabled = !remote.online;
-  main.append(el('span', 'tile-name', activity.name));
+  const glyph = el('span', 'tile-icon');
+  glyph.append(icon(activityIconFor(activity)));
+  main.append(glyph, el('span', 'tile-name', activity.name));
   if (activity.description) main.append(el('span', 'tile-description', activity.description));
   main.append(el('span', 'badge', STATE_LABELS[stateName] ?? stateName));
   const active = ACTIVE_STATES.has(stateName);
@@ -519,8 +524,11 @@ function activityTile(remote, activity, target) {
   main.addEventListener('click', () => (active ? focusControl({ kind: 'activity', id: activity.id }) : setPower(remote, activity, true)));
   tile.append(main);
   if (active) {
-    const off = el('button', 'tile-off', 'Turn off');
+    const off = el('button', 'tile-off');
     off.type = 'button';
+    off.title = 'Turn off';
+    off.append(icon('power'), el('span', null, 'Turn off'));
+    tile.classList.add('has-off');
     off.disabled = !remote.online;
     off.setAttribute('aria-label', `Turn off ${activity.name}`);
     off.addEventListener('click', () => setPower(remote, activity, false));
@@ -1427,12 +1435,13 @@ function initBrowse() {
 
 async function boot() {
   const imageUrl = (remoteId, entityId, version) => `/api/remotes/${encodeURIComponent(remoteId)}/entities/${encodeURIComponent(entityId)}/image?v=${encodeURIComponent(version)}`;
+  state.stage = createStage($('stage'));
   state.pager = createPager($('pages'), {
     onPress: pressItem,
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
-    backgroundUrl: (remoteId, key) => `/api/remotes/${encodeURIComponent(remoteId)}/backgrounds/${key}`,
+    onBackground: (remoteId, background) => state.stage.show(background && `/api/remotes/${encodeURIComponent(remoteId)}/backgrounds/${background.key}`, background),
     onOpenPlayer: openPlayer,
     onPlayer: (entityId, action, value) => {
       const remote = currentRemote();

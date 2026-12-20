@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { localizedText, Remote } from '../src/remote.js';
+import { localizedText, Remote, toActivity } from '../src/remote.js';
 import { activity, HOSTNAME, KEY, mapping, startFakeRemote, waitFor } from './helpers/fake-remote.js';
 
 let keysDir;
@@ -54,8 +54,13 @@ test('connecting loads the device, battery, power mode and activities', async ()
   assert.equal(snapshot.powerSupply, false);
   assert.equal(snapshot.batteryProblem, null);
   assert.equal(snapshot.powerMode, 'NORMAL');
-  assert.deepEqual(snapshot.activities, [{ id: 'act.tv', name: 'Watch TV', description: 'Watch TV description', state: 'OFF' }]);
+  assert.deepEqual(snapshot.activities, [{ id: 'act.tv', name: 'Watch TV', description: 'Watch TV description', state: 'OFF', icon: null }]);
   assert.equal(snapshot.problem, null);
+});
+
+test('an activity keeps the name of its icon, also after it is edited on the remote', () => {
+  assert.equal(toActivity({ entity_id: 'a', name: { en: 'A' }, icon: 'custom:icon-rh.svg' }).icon, 'custom:icon-rh.svg');
+  assert.equal(toActivity({ entity_id: 'a', name: { en: 'A' }, icon: 7 }).icon, null);
 });
 
 test('a remote that cannot read its battery stays online with the battery unknown and the reason kept', async () => {

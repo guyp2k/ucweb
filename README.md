@@ -47,8 +47,11 @@ The screenshots use made-up remotes, activities and music.
   current value, all updated live. ucweb draws every icon itself in the current theme, picked from what the button
   does (the input it selects, the app it opens, the command it sends), so a page looks the same in every theme.
   Apps are shown by name, never by logo. The last page you looked at is remembered for each activity.
-- **Page backgrounds** (remote firmware 2.14): a page shows the background image set for it, or its activity's default,
-  with the scale, position and dimming chosen on the remote.
+- **Page backgrounds** (remote firmware 2.14): the background image of the open page, or its activity's default, fills the
+  whole window, with the scale, position and dimming chosen on the remote. Panels and buttons turn to glass over it, and
+  ucweb dims the image further where the text would be hard to read.
+- **Side by side on a wide screen**: a page with a full-width player shows the player on the left and its buttons on the
+  right. Other pages keep the arrangement of the remote.
 - **Toggle and color wheel widgets** (remote firmware 2.15): a toggle shows whether a light, switch, player,
   thermostat or remote device is on, or a player's mute or shuffle, and flips it. A color wheel shows a light's color
   and sets the one you pick, leaving its brightness alone. If the remote does not confirm a change within a few

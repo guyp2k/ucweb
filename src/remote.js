@@ -96,6 +96,7 @@ export function toActivity(entity) {
     name: localizedText(entity.name) ?? entity.entity_id,
     description: localizedText(entity.description),
     state: entity.attributes?.state ?? null,
+    icon: typeof entity.icon === 'string' ? entity.icon : null,
   };
 }
 
