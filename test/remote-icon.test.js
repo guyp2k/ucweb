@@ -100,6 +100,11 @@ test('every entity type and class without an icon of its own gets a drawn tile, 
   }
   assert.equal(iconFor({ type: 'webview', icon: 'uc:globe', deviceClass: null }), 'globe');
   assert.equal(iconFor({ type: 'webview', icon: 'uc:camera', deviceClass: null }), 'camera');
+  assert.equal(TYPE_LABELS.webview, 'Web page');
+  const devices = await readFile(new URL('../public/devices.js', import.meta.url), 'utf8');
+  const chosen = devices.match(/export function iconOr\([^]*?\n\}/)[0] + devices.match(/function integrationIcon\([^]*?\n\}/)[0];
+  assert.equal(chosen.match(/iconTile\(/g)?.length, 3, 'each fallback is a tile');
+  assert.doesNotMatch(chosen, /\bicon\(/, 'no fallback is a bare line icon');
   for (const activity of [{ name: 'Watch TV' }, { name: 'DMP-A10' }, { name: 'Roon' }, { name: 'Spotify' }, { name: 'Rabbit Hole' }, { name: 'Cameras' }, { name: 'Lights' }, { name: 'Other' }]) {
     assert.ok(colored.has(activityIconFor(activity)), activity.name);
   }
