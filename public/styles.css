@@ -667,7 +667,7 @@ svg {
   transition: background-color 0.2s, color 0.2s;
 }
 
-.tile-icon svg {
+.tile-icon > svg {
   width: 21px;
   height: 21px;
 }
@@ -701,11 +701,135 @@ svg {
   border-radius: 22%;
 }
 
-.tile .tile-icon:has(> .remote-art:not(.is-line)),
-.dev-icon:has(> .remote-art:not(.is-line)),
-.dev-tile.is-active .dev-icon:has(> .remote-art:not(.is-line)),
-.dev-art:has(> .remote-art:not(.is-line)) {
+.tile .tile-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))),
+.dev-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))),
+.dev-tile.is-active .dev-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))),
+.dev-art:has(> :is(.icon-tile, .remote-art:not(.is-line))) {
   background: none;
+}
+
+.icon-tile {
+  --from: #5e7487;
+  --to: #2e3c49;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22%;
+  background: linear-gradient(180deg, var(--from), var(--to));
+  color: #fff;
+}
+
+.icon-tile > svg {
+  width: 64%;
+  height: 64%;
+}
+
+.icon-tile[data-tile="music"],
+.icon-tile[data-tile="speaker"],
+.icon-tile[data-tile="disc"] {
+  --from: #7a5be8;
+  --to: #3b2491;
+}
+
+.icon-tile[data-tile="streamer"] {
+  --from: #5b6ee0;
+  --to: #28348f;
+}
+
+.icon-tile[data-tile="tv"] {
+  --from: #3d5fea;
+  --to: #1c2d86;
+}
+
+.icon-tile[data-tile="list"] {
+  --from: #1fa59a;
+  --to: #0b5852;
+}
+
+.icon-tile[data-tile="gauge"] {
+  --from: #4c86d9;
+  --to: #1f4487;
+}
+
+.icon-tile[data-tile="plug"] {
+  --from: #3fae6a;
+  --to: #1a6238;
+}
+
+.icon-tile[data-tile="zap"] {
+  --from: #e8a21c;
+  --to: #a15e06;
+}
+
+.icon-tile[data-tile="mic"] {
+  --from: #d6457f;
+  --to: #7e1b47;
+}
+
+.icon-tile[data-tile="camera"] {
+  --from: #2f7bef;
+  --to: #0f3f9a;
+}
+
+.icon-tile[data-tile="globe"] {
+  --from: #3a9bd6;
+  --to: #145a88;
+}
+
+.icon-tile[data-tile="blinds"] {
+  --from: #a67c52;
+  --to: #5c3f23;
+}
+
+.icon-tile[data-tile="button"] {
+  --from: #8a6bd1;
+  --to: #47307e;
+}
+
+.icon-tile[data-tile="thermometer"] {
+  --from: #df4f3a;
+  --to: #8f2114;
+}
+
+.icon-tile[data-tile="droplet"] {
+  --from: #3a77df;
+  --to: #16428f;
+}
+
+.icon-tile[data-tile="lightbulb"] {
+  --from: #f0ae21;
+  --to: #b46e02;
+}
+
+.icon-tile[data-tile="weather"] {
+  --from: #4aa8f0;
+  --to: #1b5fae;
+}
+
+.icon-tile[data-tile="rabbit-hole"] {
+  --from: #8e45d6;
+  --to: #451680;
+}
+
+.icon-tile[data-tile="apps"],
+.icon-tile[data-tile="play"] {
+  --from: #347bed;
+  --to: #7634f2;
+}
+
+.tile .tile-icon:has(> .remote-art.is-line),
+.dev-icon:has(> .remote-art.is-line),
+.dev-tile.is-active .dev-icon:has(> .remote-art.is-line),
+.dev-art:has(> .remote-art.is-line) {
+  border-radius: 22%;
+  background: linear-gradient(180deg, #5e7487, #2e3c49);
+  color: #fff;
+}
+
+.dev-camera > :is(.icon-tile, .remote-art) {
+  width: 64px;
+  height: 64px;
 }
 
 .tile-main {
@@ -2526,12 +2650,12 @@ svg {
   color: var(--on-accent);
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-icon:has(> .remote-art:not(.is-line)) {
+.is-idle .activity-grid:not(.is-devices) .tile-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))) {
   background: none;
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-icon svg {
+.is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
   width: 27px;
   height: 27px;
 }
@@ -2571,7 +2695,7 @@ svg {
     height: 72px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile-icon svg {
+  .is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
     width: 36px;
     height: 36px;
   }
@@ -4239,7 +4363,7 @@ body.has-nav-open {
   transition: background-color 0.2s, color 0.2s;
 }
 
-.dev-icon svg,
+.dev-icon > svg,
 .dev-art > svg {
   width: 20px;
   height: 20px;

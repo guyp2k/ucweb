@@ -9,12 +9,12 @@ const TARGET_DELAY_MS = 600;
 export const TYPE_LABELS = {
   activity: 'Activity', media_player: 'Media player', light: 'Light', switch: 'Switch', climate: 'Climate', cover: 'Cover',
   sensor: 'Sensor', select: 'Select', button: 'Button', macro: 'Macro', remote: 'Remote', voice_assistant: 'Voice assistant',
-  ir_emitter: 'IR emitter',
+  ir_emitter: 'IR emitter', webview: 'Web page',
 };
 
 export const TYPE_ICONS = {
   activity: 'apps', media_player: 'music', light: 'lightbulb', switch: 'plug', climate: 'thermometer', cover: 'blinds',
-  sensor: 'gauge', select: 'list', button: 'button', macro: 'zap', remote: 'remote', voice_assistant: 'mic', ir_emitter: 'remote',
+  sensor: 'gauge', select: 'list', button: 'button', macro: 'zap', remote: 'remote', voice_assistant: 'mic', ir_emitter: 'remote', webview: 'globe',
 };
 
 const CLASS_ICONS = {
@@ -60,9 +60,16 @@ export function iconFor(entity) {
   return CLASS_ICONS[entity.deviceClass] ?? named ?? TYPE_ICONS[entity.type] ?? 'layers';
 }
 
+function iconTile(key) {
+  const tile = el('span', 'icon-tile');
+  tile.dataset.tile = key;
+  tile.append(icon(key));
+  return tile;
+}
+
 export function iconOr(key, source, iconUrl) {
   const file = remoteIconFile(source);
-  return file ? remoteIcon(iconUrl(file), { fallback: () => icon(key) }) : icon(key);
+  return file ? remoteIcon(iconUrl(file), { fallback: () => iconTile(key) }) : iconTile(key);
 }
 
 const INTEGRATION_TILES = {
@@ -77,7 +84,7 @@ const INTEGRATION_TILES = {
 function integrationIcon(item, iconUrl) {
   const named = item.icon?.startsWith('uc:') ? UC_NAMES[item.icon.slice(3).toLowerCase()] : null;
   const tile = Object.hasOwn(INTEGRATION_TILES, item.name) ? INTEGRATION_TILES[item.name] : null;
-  if (tile && !remoteIconFile(item.icon)) return remoteIcon(`/icons/integrations/${tile}.svg`, { fallback: () => icon('puzzle') });
+  if (tile && !remoteIconFile(item.icon)) return remoteIcon(`/icons/integrations/${tile}.svg`, { fallback: () => iconTile('puzzle') });
   return iconOr(named ?? 'puzzle', item.icon, iconUrl);
 }
 

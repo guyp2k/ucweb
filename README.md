@@ -246,7 +246,9 @@ page. ucweb remembers the last page per activity.
 
 **Icons.** Activities, entities, integrations and page buttons show the icon images uploaded to the remote. Logos keep
 their colors; a one-color drawing, such as a white HDMI plug, takes the theme's text color so it stays visible on light
-themes. For the remote's built-in icons, or an image it no longer has, ucweb draws its own in the current theme, from
+themes. An activity,
+entity or integration without an image, or with one the remote no longer has, gets a colored tile with a white drawing
+for its kind: player, remote, sensor, switch and so on. On page buttons ucweb draws its own in the current theme, from
 what the button does: the input it selects (HDMI, USB, optical, RCA, XLR, Bluetooth...) or the command it sends (home,
 back, menu, settings). An app without an image appears by name. Six built-in
 integrations come without an image, so ucweb brings its own for them: Android TV, Apple TV, Bang & Olufsen, Global

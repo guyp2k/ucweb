@@ -3,6 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
+import { iconFor, TYPE_LABELS } from '../public/devices.js';
+import { activityIconFor, ICONS } from '../public/icons.js';
 import { isLineIcon, remoteIconFile } from '../public/remote-icon.js';
 import { Remote } from '../src/remote.js';
 import { HOSTNAME, KEY, startFakeRemote, waitFor } from './helpers/fake-remote.js';
@@ -80,6 +82,26 @@ test('the integrations ucweb has its own tile for have that file, in the style o
   for (const [, file] of tiles) {
     const drawing = await readFile(new URL(`../public/icons/integrations/${file}.svg`, import.meta.url), 'utf8');
     assert.match(drawing, /^<svg [^>]*viewBox="0 0 90 90" width="90" height="90"><defs><linearGradient .*<rect x="1" y="1" width="88" height="88" rx="20" fill="url\(#bg\)"\/>/, file);
+  }
+});
+
+test('every entity type and class without an icon of its own gets a drawn tile, and only drawn icons have a tile color', async () => {
+  const css = await readFile(new URL('../public/styles.css', import.meta.url), 'utf8');
+  const colored = new Set([...css.matchAll(/\.icon-tile\[data-tile="([^"]+)"\]/g)].map(([, key]) => key));
+  const slate = new Set(['remote']);
+  for (const key of colored) assert.ok(ICONS[key], `${key} is drawn`);
+  for (const type of Object.keys(TYPE_LABELS)) {
+    const key = iconFor({ type, icon: null, deviceClass: null });
+    assert.notEqual(key, 'layers', type);
+    assert.ok(ICONS[key] && (colored.has(key) || slate.has(key)), `${type} has a colored ${key} tile`);
+  }
+  for (const deviceClass of ['temperature', 'humidity', 'tv', 'speaker', 'receiver', 'streaming_box', 'set_top_box', 'outlet', 'blind']) {
+    assert.ok(colored.has(iconFor({ type: 'sensor', icon: null, deviceClass })), deviceClass);
+  }
+  assert.equal(iconFor({ type: 'webview', icon: 'uc:globe', deviceClass: null }), 'globe');
+  assert.equal(iconFor({ type: 'webview', icon: 'uc:camera', deviceClass: null }), 'camera');
+  for (const activity of [{ name: 'Watch TV' }, { name: 'DMP-A10' }, { name: 'Roon' }, { name: 'Spotify' }, { name: 'Rabbit Hole' }, { name: 'Cameras' }, { name: 'Lights' }, { name: 'Other' }]) {
+    assert.ok(colored.has(activityIconFor(activity)), activity.name);
   }
 });
 
