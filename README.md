@@ -53,7 +53,8 @@ The screenshots use made-up remotes, activities and music.
   whole window, with the scale, position and dimming chosen on the remote. Panels and buttons turn to glass over it, and
   ucweb dims the image further where the text would be hard to read. With nothing running, each page of the menu gets the
   image that carries its name in the set your activities use (next to `bg-watch.png`, a page called Music gets
-  `bg-music.png`), or else the one its activities use most.
+  `bg-music.png`), or else the one its activities use most. A page with
+  only media players and no image of its own gets the music image.
 - **Launcher**: with nothing running, a page of activities is a grid of large cards, one tap to start.
 - **Side by side on a wide screen**: a page with a full-width player shows the player on the left and its buttons on the
   right. Other pages keep the arrangement of the remote.

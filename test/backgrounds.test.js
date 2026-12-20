@@ -133,3 +133,16 @@ test('one activity whose pages cannot be read does not cost the others their bac
   });
   assert.ok((await remote.backdrops()).fallback);
 });
+
+test('a menu page with only media players and no image of its own gets the music image of the set', () => {
+  const looks = new Map([['a', look('bg14-watch.png')]]);
+  const files = ['bg14-music.png', 'bg14-roon.png'];
+  const listed = (name, ...types) => ({ id: name, name, items: types.map((type, index) => ({ entityId: index === 0 && type === 'activity' ? 'a' : `e.${index}`, type })) });
+  const grouped = { id: 'Speakers', name: 'Speakers', items: [{ group: { items: [{ entityId: 'e.1', type: 'media_player' }] } }] };
+  const pages = [listed('LMS', 'media_player', 'media_player'), grouped, listed('Roon', 'media_player'), listed('Mixed', 'media_player', 'light'), listed('Films', 'activity', 'media_player'), listed('Empty')];
+  assert.deepEqual(picks({ looks, files, pages }), {
+    LMS: 'bg14-music.png', Speakers: 'bg14-music.png', Roon: 'bg14-roon.png', Mixed: 'bg14-watch.png', Films: 'bg14-watch.png', Empty: 'bg14-watch.png', fallback: 'bg14-watch.png',
+  });
+  assert.equal(picks({ looks, files: [], pages: [listed('LMS', 'media_player')] }).LMS, 'bg14-watch.png');
+  assert.equal(picks({ looks, files: [...files, 'bg14-LMS.png'], pages: [listed('LMS', 'media_player')] }).LMS, 'bg14-LMS.png');
+});
