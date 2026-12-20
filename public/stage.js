@@ -102,3 +102,25 @@ export function createStage(root, { html = document.documentElement } = {}) {
 
   return { show, refresh };
 }
+
+export function createBackdropChoice() {
+  let opened = null;
+  let own = null;
+  let menuLast = false;
+  return {
+    open(id, background) {
+      if (id !== opened) menuLast = false;
+      opened = id;
+      own = background;
+    },
+    useMenu() {
+      menuLast = true;
+    },
+    useActivity() {
+      menuLast = false;
+    },
+    pick({ menu = null, fallback = null } = {}) {
+      return (menuLast ? menu : null) ?? own ?? menu ?? fallback;
+    },
+  };
+}
