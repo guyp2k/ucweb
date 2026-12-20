@@ -47,8 +47,13 @@ The screenshots use made-up remotes, activities and music.
   current value, all updated live. ucweb draws every icon itself in the current theme, picked from what the button
   does (the input it selects, the app it opens, the command it sends), so a page looks the same in every theme.
   Apps are shown by name, never by logo. The last page you looked at is remembered for each activity.
+- **Toggle and color wheel widgets** (remote firmware 2.15): a toggle shows whether a light, switch, player,
+  thermostat or remote device is on, or a player's mute or shuffle, and flips it. A color wheel shows a light's color
+  and sets the one you pick, leaving its brightness alone. If the remote does not confirm a change within a few
+  seconds, the widget goes back to what the remote last reported.
 - **Media widgets** carry their own controls like the remote app: previous, play and pause, next, shuffle, repeat and
-  a source picker, each shown only when the player supports it.
+  a source picker, each shown only when the player supports it. A widget set to hide its controls on the remote
+  (firmware 2.15) hides shuffle, repeat, library and source here too.
 - **Library**: the library button on a media widget (or in the full player) browses the player's own library, such as
   Spotify playlists or Roon's Library, Radio and TIDAL, with artwork and paging. Tap a folder to open it, tap play to
   play it, and use the menu for Play next or Add to queue when the player offers them. ucweb only plays items the
@@ -67,8 +72,8 @@ The screenshots use made-up remotes, activities and music.
 
 ucweb only controls. It never changes a remote's configuration: use the remote's web configurator for that.
 Select widgets on activity pages show their current option but can't change it (select tiles on the remote's
-pages can), and numpad items are not drawn: no page on the remotes this was built against uses either. Lights
-offer on, off and brightness, not color or color temperature.
+pages can), and numpad items are not drawn: no page on the remotes this was built against uses either. Outside
+a color wheel widget, lights offer on, off and brightness, not color or color temperature.
 
 ## How it works
 

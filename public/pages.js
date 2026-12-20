@@ -1,5 +1,6 @@
 import { ICONS, resolveIcon } from './icons.js';
 import { snapshotAge } from './camera.js';
+import { colorAt, cssColor, spotFor } from './color.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const SWIPE_DISTANCE = 0.18;
@@ -7,7 +8,12 @@ const SWIPE_SPEED = 0.45;
 const EDGE_RESISTANCE = 0.32;
 const WHEEL_THRESHOLD = 60;
 const WHEEL_LOCK_MS = 480;
-const WIDGET_CLASSES = { media_player: 'page-media', sensor: 'page-sensor', select: 'page-select' };
+const WIDGET_CLASSES = { media_player: 'page-media', sensor: 'page-sensor', select: 'page-select', toggle: 'page-toggle', color_wheel: 'page-color' };
+const CONFIRM_MS = 4000;
+const LIVE_MS = 200;
+const HUE_STEP = 10;
+const SATURATION_STEP = 16;
+const COLOR_KEYS = { ArrowRight: [HUE_STEP, 0], ArrowLeft: [-HUE_STEP, 0], ArrowUp: [0, SATURATION_STEP], ArrowDown: [0, -SATURATION_STEP] };
 const MEDIA_STATES = { PLAYING: 'Playing', PAUSED: 'Paused', BUFFERING: 'Buffering', ON: 'On', OFF: 'Off', STANDBY: 'Standby', UNAVAILABLE: 'Unavailable', UNKNOWN: 'Unknown' };
 
 function el(tag, className, text) {
@@ -42,7 +48,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const REPEAT_NEXT = { OFF: 'ALL', ALL: 'ONE', ONE: 'OFF' };
 
-export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, onPlayer }) {
+export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, onPlayer, onColor }) {
   const title = el('div', 'pages-title');
   const name = el('h4', 'pages-name');
   const count = el('span', 'pages-count');
@@ -75,6 +81,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
   root.replaceChildren(bar, viewport, dots);
 
   const view = { key: null, pages: [], index: 0, remoteId: null, enabled: true, media: new Map(), items: new Map() };
+  const pending = new Map();
   let ticker = null;
 
   const pageEls = () => [...track.children];
@@ -192,7 +199,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     return button;
   }
 
-  function mediaControls(entity) {
+  function mediaControls(entity, showModes) {
     const supports = (feature) => entity.features?.includes(feature);
     const playing = entity.state === 'PLAYING';
     const transport = el('div', 'media-transport');
@@ -200,13 +207,13 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     if (supports('play_pause')) transport.append(mediaControl(entity, 'play_pause', playing ? 'Pause' : 'Play', playing ? 'pause' : 'play', ' media-main'));
     if (supports('next')) transport.append(mediaControl(entity, 'next', 'Next', 'next'));
     const extras = el('div', 'media-extras');
-    if (supports('shuffle')) {
+    if (showModes && supports('shuffle')) {
       const shuffle = mediaControl(entity, 'shuffle', 'Shuffle', 'shuffle', ' media-mode');
       shuffle.classList.toggle('is-on', entity.shuffle === true);
       shuffle.setAttribute('aria-pressed', String(entity.shuffle === true));
       extras.append(shuffle);
     }
-    if (supports('repeat')) {
+    if (showModes && supports('repeat')) {
       const repeat = mediaControl(entity, 'repeat', 'Repeat', 'repeat', ' media-mode');
       const on = entity.repeat === 'ALL' || entity.repeat === 'ONE';
       repeat.classList.toggle('is-on', on);
@@ -214,8 +221,8 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
       if (entity.repeat === 'ONE') repeat.append(el('span', 'media-repeat-one', '1'));
       extras.append(repeat);
     }
-    if (supports('browse_media')) extras.append(mediaControl(entity, 'browse_media', 'Browse the library', 'library', ' media-mode'));
-    if (supports('select_source') && entity.sources?.length > 0) {
+    if (showModes && supports('browse_media')) extras.append(mediaControl(entity, 'browse_media', 'Browse the library', 'library', ' media-mode'));
+    if (showModes && supports('select_source') && entity.sources?.length > 0) {
       const source = mediaControl(entity, 'select_source', entity.source ? `Source: ${entity.source}` : 'Choose a source', 'devices', ' media-mode');
       extras.append(source);
     }
@@ -239,7 +246,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     return controls;
   }
 
-  function fillMedia(node, entity) {
+  function fillMedia(node, item, entity) {
     node.classList.toggle('is-openable', Boolean(entity));
     const camera = entity?.camera === true;
     node.classList.toggle('is-camera', camera);
@@ -299,7 +306,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     progress.append(barEl, times);
     const body = el('div', 'media-body');
     body.append(art, meta, progress);
-    const controls = mediaControls(entity);
+    const controls = mediaControls(entity, item.showControls);
     if (controls) body.append(controls);
     node.classList.toggle('has-controls', Boolean(controls));
     node.replaceChildren(backdrop, body);
@@ -349,9 +356,201 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
 
   function fillWidget(node, item) {
     const entity = view.media.get(item.entityId)?.entity ?? view.items.get(item.entityId) ?? null;
-    if (item.type === 'media_player') fillMedia(node, entity);
+    if (item.type === 'media_player') fillMedia(node, item, entity);
     else if (item.type === 'sensor') fillSensor(node, item, entity);
-    else fillSelect(node, item, entity);
+    else if (item.type === 'select') fillSelect(node, item, entity);
+    else {
+      if (node.classList.contains('is-picking')) return;
+      const focused = node.contains(document.activeElement);
+      if (item.type === 'toggle') fillToggle(node, item, entity);
+      else fillColor(node, item, entity);
+      if (focused) node.querySelector('.toggle-key, .color-wheel')?.focus({ preventScroll: true });
+    }
+  }
+
+  function refill(entityId) {
+    view.pages.forEach((page, pageIndex) => {
+      for (const item of page.items) {
+        if (item.entityId !== entityId) continue;
+        const node = pageEls()[pageIndex]?.querySelector(`[data-index="${item.index}"]`);
+        if (node) fillWidget(node, item);
+      }
+    });
+  }
+
+  function expect(key, entityId, value, before) {
+    forget(key);
+    const entry = { value, before };
+    entry.timer = setTimeout(() => {
+      if (pending.get(key) !== entry) return;
+      pending.delete(key);
+      refill(entityId);
+    }, CONFIRM_MS);
+    pending.set(key, entry);
+    refill(entityId);
+    return entry;
+  }
+
+  function forget(key) {
+    clearTimeout(pending.get(key)?.timer);
+    pending.delete(key);
+  }
+
+  function shownValue(key, reported) {
+    const entry = pending.get(key);
+    if (!entry) return reported;
+    if (JSON.stringify(reported) === JSON.stringify(entry.before)) return entry.value;
+    forget(key);
+    return reported;
+  }
+
+  async function sendExpecting(key, entityId, value, before, send) {
+    const entry = expect(key, entityId, value, before);
+    const accepted = await send();
+    if (accepted || pending.get(key) !== entry) return;
+    forget(key);
+    refill(entityId);
+  }
+
+  function fillToggle(node, item, entity) {
+    const reported = entity?.toggles?.[item.feature];
+    const problem = !entity || entity.state === 'UNAVAILABLE' ? 'Unavailable' : reported === undefined ? 'Not supported' : null;
+    const key = `${item.entityId}\n${item.feature}`;
+    const on = problem ? false : shownValue(key, reported);
+    const label = widgetLabel(item, entity);
+    const button = el('button', 'toggle-key');
+    button.type = 'button';
+    button.setAttribute('role', 'switch');
+    button.setAttribute('aria-checked', String(on));
+    button.setAttribute('aria-label', [label ?? entity?.name ?? 'Switch', problem].filter(Boolean).join(', '));
+    button.dataset.blocked = String(problem !== null);
+    button.disabled = !view.enabled || problem !== null;
+    node.classList.toggle('is-unavailable', problem !== null);
+    node.classList.toggle('is-stacked', item.labelTop || item.width === 1);
+    const lead = el('span', 'toggle-lead');
+    if (item.icon) {
+      const shown = resolveIcon({ icon: item.icon, hint: null });
+      if (shown.key) lead.append(icon(shown.key, 'toggle-icon'));
+      else if (shown.glyph) lead.append(el('span', 'toggle-glyph', shown.glyph));
+    }
+    if (label) lead.append(el('span', 'toggle-label', label));
+    if (lead.childElementCount > 0) button.append(lead);
+    if (problem) button.append(el('span', 'toggle-problem', problem));
+    else {
+      const track = el('span', 'toggle-track');
+      track.append(el('span', 'toggle-thumb'));
+      button.append(track);
+    }
+    button.addEventListener('click', () => {
+      if (button.disabled || node.dataset.sending === 'true') return;
+      node.dataset.sending = 'true';
+      sendExpecting(key, item.entityId, !on, reported, () => onPress(view.pages.find((page) => page.items.includes(item)).id, item.index))
+        .finally(() => delete node.dataset.sending);
+    });
+    node.replaceChildren(button);
+  }
+
+  function fillColor(node, item, entity) {
+    const supported = entity?.type === 'light' && entity.features.includes('color');
+    const problem = !entity || entity.state === 'UNAVAILABLE' ? 'Unavailable' : supported ? null : 'Not supported';
+    node.classList.toggle('is-unavailable', problem !== null);
+    const label = widgetLabel(item, entity);
+    const labelEl = label ? el('span', 'sensor-label', label) : null;
+    if (problem) {
+      node.replaceChildren(...[labelEl, el('span', 'toggle-problem', problem)].filter(Boolean));
+      return;
+    }
+    const key = `${item.entityId}\ncolor`;
+    const wheel = el('div', 'color-wheel');
+    wheel.tabIndex = 0;
+    wheel.setAttribute('role', 'slider');
+    wheel.setAttribute('aria-label', `Color, ${label ?? entity.name}`);
+    wheel.setAttribute('aria-valuemin', '0');
+    wheel.setAttribute('aria-valuemax', '360');
+    wheel.setAttribute('aria-disabled', String(!view.enabled));
+    const spot = el('span', 'color-spot');
+    wheel.append(spot);
+    let picked = shownValue(key, entity.color);
+    const paint = () => {
+      spot.hidden = !picked;
+      wheel.setAttribute('aria-valuenow', String(picked?.hue ?? 0));
+      wheel.setAttribute('aria-valuetext', picked ? `Hue ${Math.round(picked.hue)} degrees, saturation ${Math.round((picked.saturation / 255) * 100)}%` : 'No color reported');
+      if (!picked) return;
+      const { x, y } = spotFor(picked);
+      spot.style.left = `${50 + x * 50}%`;
+      spot.style.top = `${50 + y * 50}%`;
+      spot.style.background = cssColor(picked);
+    };
+    const commit = () => sendExpecting(key, item.entityId, picked, entity.color, () => onColor(item.entityId, picked));
+    const pick = (event) => {
+      const box = wheel.getBoundingClientRect();
+      picked = colorAt(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2, box.width / 2);
+      paint();
+    };
+    let pointer = null;
+    let liveTimer = null;
+    const stop = () => {
+      pointer = null;
+      clearTimeout(liveTimer);
+      liveTimer = null;
+      node.classList.remove('is-picking');
+    };
+    wheel.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+      if (!view.enabled || pointer !== null || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      pointer = event.pointerId;
+      wheel.setPointerCapture(pointer);
+      node.classList.add('is-picking');
+      pick(event);
+    });
+    wheel.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== pointer) return;
+      pick(event);
+      if (!item.live || liveTimer !== null) return;
+      liveTimer = setTimeout(() => {
+        liveTimer = null;
+        onColor(item.entityId, picked);
+      }, LIVE_MS);
+    });
+    wheel.addEventListener('pointerup', (event) => {
+      if (event.pointerId !== pointer) return;
+      pick(event);
+      stop();
+      commit();
+    });
+    wheel.addEventListener('pointercancel', (event) => {
+      if (event.pointerId !== pointer) return;
+      stop();
+      refill(item.entityId);
+    });
+    let keyed = false;
+    wheel.addEventListener('keydown', (event) => {
+      const move = COLOR_KEYS[event.key];
+      if (!move) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!view.enabled) return;
+      const from = picked ?? { hue: 0, saturation: 0 };
+      picked = {
+        hue: Math.round(from.hue + move[0] + 360) % 360,
+        saturation: Math.min(255, Math.max(0, Math.round(from.saturation + move[1]))),
+      };
+      keyed = true;
+      node.classList.add('is-picking');
+      paint();
+    });
+    const commitKeys = () => {
+      if (!keyed) return;
+      keyed = false;
+      node.classList.remove('is-picking');
+      commit();
+    };
+    wheel.addEventListener('keyup', commitKeys);
+    wheel.addEventListener('blur', commitKeys);
+    paint();
+    const frame = el('div', 'color-frame');
+    frame.append(wheel);
+    node.replaceChildren(...(item.labelTop ? [labelEl, frame] : [frame, labelEl]).filter(Boolean));
   }
 
   function buildItem(page, item, order) {
@@ -397,6 +596,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     } else {
       node = el('div', `page-item ${WIDGET_CLASSES[item.type]}`);
       node.dataset.entity = item.entityId;
+      node.dataset.index = String(item.index);
       if (item.type === 'media_player') {
         node.addEventListener('click', (event) => {
           if (event.target.closest('.media-controls')) return;
@@ -432,6 +632,7 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
 
   function show({ key, pages, entities, pageId, remoteId }) {
     const fresh = key !== view.key;
+    if (fresh) for (const waiting of [...pending.keys()]) forget(waiting);
     view.key = key;
     view.remoteId = remoteId;
     view.pages = pages;
@@ -476,23 +677,18 @@ export function createPager(root, { onPress, onIndex, imageUrl, onOpenPlayer, on
     } else {
       view.items.set(entity.id, entity);
     }
-    for (const page of view.pages) {
-      for (const item of page.items) {
-        if (item.entityId !== entity.id) continue;
-        const pageIndex = view.pages.indexOf(page);
-        const node = pageEls()[pageIndex]?.querySelector(`[data-entity="${CSS.escape(entity.id)}"]`);
-        if (node) fillWidget(node, item);
-      }
-    }
+    refill(entity.id);
     startTicker();
   }
 
   function setEnabled(enabled) {
     view.enabled = enabled;
-    for (const key of track.querySelectorAll('.page-key, .media-control')) key.disabled = !enabled;
+    for (const key of track.querySelectorAll('.page-key, .media-control, .toggle-key')) key.disabled = !enabled || key.dataset.blocked === 'true';
+    for (const wheel of track.querySelectorAll('.color-wheel')) wheel.setAttribute('aria-disabled', String(!enabled));
   }
 
   function clear() {
+    for (const key of [...pending.keys()]) forget(key);
     view.key = null;
     view.pages = [];
     view.media.clear();
