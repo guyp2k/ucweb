@@ -139,7 +139,7 @@ export const UC_NAMES = {
   light: 'lightbulb', climate: 'thermometer', thermostat: 'thermometer', 'temperature-half': 'thermometer', sensor: 'gauge',
   switch: 'plug', plug: 'plug', mediaplayer: 'music', 'media-player': 'music', remote: 'remote', cover: 'blinds', blinds: 'blinds',
   macro: 'zap', bolt: 'zap', button: 'button', camera: 'camera', video: 'camera', integration: 'puzzle', 'puzzle-piece': 'puzzle',
-  droplet: 'droplet', speaker: 'speaker',
+  droplet: 'droplet', speaker: 'speaker', weather: 'sun', 'camera-cctv': 'camera', 'cloud-music': 'music', 'music-note': 'music', 'tv-music': 'tv',
   'arrow-right-long': 'arrow-right', 'sun-bright': 'sun', 'record-vinyl': 'disc', fire: 'flame', ban: 'ban', 'repeat-1': 'repeat-one',
   film: 'film', 'window-restore': 'window-restore', language: 'language', 'display-slash': 'display-off', 'wave-square': 'wave-square',
   'waveform-lines': 'waveform',

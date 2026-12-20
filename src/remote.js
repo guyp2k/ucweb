@@ -41,7 +41,10 @@ const BACKGROUND_ALIGNS = new Set(['top', 'center', 'bottom']);
 const BACKGROUND_DIM = 40;
 const MAX_BACKGROUND_DIM = 80;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
+const ICON_TYPES = new Set([...IMAGE_TYPES, 'image/svg+xml']);
+const ICON_AGE_MS = 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_ICON_BYTES = 1024 * 1024;
 const REPEAT_MODES = new Set(['OFF', 'ALL', 'ONE']);
 const PLAYER_ACTIONS = {
   play_pause: { feature: 'play_pause' },
@@ -396,6 +399,7 @@ function driverFacts(driver) {
     version: text(driver?.version),
     developer: text(driver?.developer_name),
     kind: DRIVER_KINDS[driver?.driver_type] ?? null,
+    icon: text(driver?.icon),
   };
 }
 
@@ -410,6 +414,7 @@ export function toIntegrations(drivers, instances) {
       id: instance.integration_id,
       ...facts,
       name: facts.name ?? localizedText(instance.name) ?? instance.integration_id,
+      icon: text(instance.icon) ?? facts.icon,
       state: DEVICE_STATES.has(instance.device_state) ? instance.device_state : null,
       enabled: typeof instance.enabled === 'boolean' ? instance.enabled : null,
     };
@@ -513,7 +518,7 @@ export function toEntityView(watched, now = Date.now(), art = loadableArt(watche
     name: localizedText(watched.name) ?? watched.entity_id,
     state: attributes.state ?? null,
     deviceClass: watched.device_class ?? null,
-    icon: watched.icon?.startsWith('uc:') ? watched.icon : null,
+    icon: watched.icon ?? null,
   };
   if (watched.entity_type === 'media_player') {
     const duration = finite(attributes.media_duration);
@@ -615,9 +620,9 @@ function toWatched(entity, now, previous = null) {
   };
 }
 
-function imageType(contentType) {
+function imageType(contentType, types = IMAGE_TYPES) {
   const type = String(contentType ?? '').split(';')[0].trim().toLowerCase();
-  return IMAGE_TYPES.has(type) ? type : null;
+  return types.has(type) ? type : null;
 }
 
 function sniffedImageType(body) {
@@ -664,6 +669,7 @@ export class Remote extends EventEmitter {
   #watched = new Map();
   #images = new Map();
   #backgrounds = new Map();
+  #icons = new Map();
   #browseMemory = new Map();
   #artKeys = new Map();
   #entityLoad = null;
@@ -817,6 +823,28 @@ export class Remote extends EventEmitter {
     ));
   }
 
+  async iconImage(file) {
+    if (/[/\\]/.test(file) || file === '.' || file === '..') throw new HttpError(400, 'That is not an icon name.');
+    const kept = this.#icons.get(file);
+    if (kept && Date.now() - kept.at < ICON_AGE_MS) return kept.image;
+    const entry = { at: Date.now(), image: this.#loadIcon(file) };
+    remember(this.#icons, file, entry);
+    entry.image.catch(() => {
+      if (this.#icons.get(file) === entry) this.#icons.delete(file);
+    });
+    return entry.image;
+  }
+
+  async #loadIcon(file) {
+    if (!this.#key) throw new HttpError(503, `${this.#label} is not connected yet.`);
+    const response = await this.#fetchArtwork(
+      `http://${this.#address}/api/resources/Icon/${encodeURIComponent(file)}`,
+      { authorization: `Bearer ${this.#key}` },
+    );
+    if (response.status === 404) throw new HttpError(404, `${this.#label} has no icon ${file}.`);
+    return this.#readImage(response, { types: ICON_TYPES, limit: MAX_ICON_BYTES });
+  }
+
   async backdrops() {
     const { pages } = await this.profilePages();
     const looks = new Map();
@@ -912,12 +940,12 @@ export class Remote extends EventEmitter {
     return this.#readImage(await this.#fetchArtwork(parsed.href, login ? { authorization: `Basic ${Buffer.from(login).toString('base64')}` } : {}));
   }
 
-  async #readImage(response) {
+  async #readImage(response, { types = IMAGE_TYPES, limit = MAX_IMAGE_BYTES } = {}) {
     if (!response.ok) throw new HttpError(502, `The artwork answered HTTP ${response.status}.`);
     const declared = response.headers.get('content-type');
-    if (declared && !imageType(declared)) throw new HttpError(502, 'The artwork is in a format ucweb does not show.');
-    const body = await readCapped(response, MAX_IMAGE_BYTES);
-    const type = imageType(declared) ?? sniffedImageType(body);
+    if (declared && !imageType(declared, types)) throw new HttpError(502, 'The artwork is in a format ucweb does not show.');
+    const body = await readCapped(response, limit);
+    const type = imageType(declared, types) ?? sniffedImageType(body);
     if (!type) throw new HttpError(502, 'The artwork is in a format ucweb does not show.');
     return { type, body };
   }

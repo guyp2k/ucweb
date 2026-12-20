@@ -1,6 +1,7 @@
-import { ICONS, UC_NAMES } from './icons.js';
+import { activityIconFor, ICONS, UC_NAMES } from './icons.js';
 import { readinessText } from './readiness.js';
 import { snapshotAge } from './camera.js';
+import { remoteIcon, remoteIconFile } from './remote-icon.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const TARGET_DELAY_MS = 600;
@@ -55,8 +56,22 @@ export function icon(key, className) {
 }
 
 export function iconFor(entity) {
-  const named = entity.icon ? UC_NAMES[entity.icon.slice(3).toLowerCase()] : null;
+  const named = entity.icon?.startsWith('uc:') ? UC_NAMES[entity.icon.slice(3).toLowerCase()] : null;
   return CLASS_ICONS[entity.deviceClass] ?? named ?? TYPE_ICONS[entity.type] ?? 'layers';
+}
+
+export function iconOr(key, source, iconUrl) {
+  const file = remoteIconFile(source);
+  return file ? remoteIcon(iconUrl(file), { fallback: () => icon(key) }) : icon(key);
+}
+
+const INTEGRATION_TILES = { 'Apple TV': 'apple-tv', 'Philips Hue': 'philips-hue' };
+
+function integrationIcon(item, iconUrl) {
+  const named = item.icon?.startsWith('uc:') ? UC_NAMES[item.icon.slice(3).toLowerCase()] : null;
+  const tile = Object.hasOwn(INTEGRATION_TILES, item.name) ? INTEGRATION_TILES[item.name] : null;
+  if (tile && !remoteIconFile(item.icon)) return remoteIcon(`/icons/integrations/${tile}.svg`, { fallback: () => icon('puzzle') });
+  return iconOr(named ?? 'puzzle', item.icon, iconUrl);
 }
 
 function degrees(value, unit) {
@@ -104,7 +119,7 @@ function subline(entity) {
   return stateLabel(entity.state);
 }
 
-export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDevice, imageUrl, choose, readiness }) {
+export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDevice, imageUrl, iconUrl, choose, readiness }) {
   const pendingTargets = new Map();
 
   function slider(entity, { label, value, enabled, onCommit }) {
@@ -193,10 +208,10 @@ export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDev
       image.decoding = 'async';
       image.src = imageUrl(entity.id, entity.image);
       image.addEventListener('load', () => image.classList.add('is-loaded'), { once: true });
-      image.addEventListener('error', () => image.replaceWith(icon(iconFor(entity))), { once: true });
+      image.addEventListener('error', () => image.replaceWith(iconOr(iconFor(entity), entity.icon, iconUrl)), { once: true });
       art.append(image);
     } else {
-      art.append(icon(iconFor(entity)));
+      art.append(iconOr(iconFor(entity), entity.icon, iconUrl));
     }
     const actions = el('div', 'dev-actions');
     if (entity.features.includes('on_off')) {
@@ -272,7 +287,7 @@ export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDev
     }
     text.append(el('span', 'tile-name', entity.name), sub);
     let lead = el('span', 'dev-icon');
-    lead.append(icon(iconFor(entity)));
+    lead.append(iconOr(iconFor(entity), entity.icon, iconUrl));
     let trailing = null;
     const body = [];
 
@@ -328,7 +343,7 @@ export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDev
       });
     } else if (entity.type === 'media_player' && entity.camera) {
       node.classList.add('is-camera');
-      lead.replaceChildren(icon('camera'));
+      lead.replaceChildren(iconOr('camera', entity.icon, iconUrl));
       if (entity.imageAt !== null && entity.imageAt !== undefined) {
         sub.textContent = `${entity.title ?? entity.source ?? entity.name} · ${snapshotAge(Date.now() - entity.imageAt)}`;
         sub.dataset.imageAt = String(entity.imageAt);
@@ -391,7 +406,7 @@ export function createDeviceTiles({ onCommand, onPlayer, onOpenPlayer, onOpenDev
     node.classList.toggle('is-controlled', controlled);
     const head = el('div', 'dev-head');
     const lead = el('span', 'dev-icon');
-    lead.append(icon('apps'));
+    lead.append(iconOr(activityIconFor(item), item.icon, iconUrl));
     const text = el('div', 'dev-text');
     text.append(el('span', 'tile-name', item.name), el('span', 'dev-sub', stateLabel(item.state)));
     const main = button('dev-chip', active ? `Control ${item.name}` : `Start ${item.name}`, active ? 'remote' : 'play', active ? 'Control' : 'Start');
@@ -421,10 +436,10 @@ export function integrationStatus(item) {
   return Object.hasOwn(DEVICE_STATES, item.state) ? DEVICE_STATES[item.state] : ['Unknown', 'is-idle'];
 }
 
-function integrationRow(item) {
+function integrationRow(item, iconUrl) {
   const row = el('article', 'intg-row');
   const lead = el('span', 'dev-icon');
-  lead.append(icon('puzzle'));
+  lead.append(integrationIcon(item, iconUrl));
   const text = el('div', 'dev-text');
   text.append(el('span', 'tile-name', item.name));
   const facts = [item.version ? `v${item.version}` : null, item.developer, item.kind].filter(Boolean).join(' · ');
@@ -435,15 +450,15 @@ function integrationRow(item) {
   return row;
 }
 
-export function renderIntegrations(container, data) {
+export function renderIntegrations(container, data, iconUrl) {
   const list = el('div', 'intg-list');
   if (data.integrations.length === 0) list.append(el('p', 'empty', 'No integrations are set up on this remote.'));
-  list.append(...data.integrations.map(integrationRow));
+  list.append(...data.integrations.map((item) => integrationRow(item, iconUrl)));
   const children = [list];
   if (data.drivers.length > 0) {
     const head = el('h3', 'intg-subhead', 'Installed, no device set up');
     const idle = el('div', 'intg-list is-idle');
-    idle.append(...data.drivers.map(integrationRow));
+    idle.append(...data.drivers.map((item) => integrationRow(item, iconUrl)));
     children.push(head, idle);
   }
   container.replaceChildren(...children);

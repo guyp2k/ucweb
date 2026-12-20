@@ -1,4 +1,5 @@
 import { ICONS, resolveIcon } from './icons.js';
+import { remoteIcon, remoteIconFile } from './remote-icon.js';
 import { splitAt } from './layout.js';
 import { snapshotAge } from './camera.js';
 import { colorAt, cssColor, spotFor } from './color.js';
@@ -49,7 +50,7 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 
 const REPEAT_NEXT = { OFF: 'ALL', ALL: 'ONE', ONE: 'OFF' };
 
-export function createPager(root, { onPress, onIndex, onBackground, imageUrl, onOpenPlayer, onPlayer, onColor }) {
+export function createPager(root, { onPress, onIndex, onBackground, imageUrl, iconUrl, onOpenPlayer, onPlayer, onColor }) {
   const title = el('div', 'pages-title');
   const name = el('h4', 'pages-name');
   const count = el('span', 'pages-count');
@@ -432,8 +433,12 @@ export function createPager(root, { onPress, onIndex, onBackground, imageUrl, on
     const lead = el('span', 'toggle-lead');
     if (item.icon) {
       const shown = resolveIcon({ icon: item.icon, hint: null });
-      if (shown.key) lead.append(icon(shown.key, 'toggle-icon'));
-      else if (shown.glyph) lead.append(el('span', 'toggle-glyph', shown.glyph));
+      const file = remoteIconFile(item.icon);
+      const drawn = () => {
+        if (shown.key) return icon(shown.key, 'toggle-icon');
+        return shown.glyph ? el('span', 'toggle-glyph', shown.glyph) : document.createDocumentFragment();
+      };
+      lead.append(file ? remoteIcon(iconUrl(file), { className: 'toggle-icon', fallback: drawn }) : drawn());
     }
     if (label) lead.append(el('span', 'toggle-label', label));
     if (lead.childElementCount > 0) button.append(lead);
@@ -579,16 +584,34 @@ export function createPager(root, { onPress, onIndex, onBackground, imageUrl, on
         node.append(el('span', 'page-key-text', item.text));
       } else {
         const shown = resolveIcon(item);
-        if (shown.key) {
-          node.classList.add('is-icon');
-          node.append(icon(shown.key));
-          if (shown.caption) node.append(el('span', 'page-caption', shown.caption));
-        } else if (shown.glyph) {
-          node.classList.add('is-glyph');
-          node.append(el('span', 'page-glyph', shown.glyph));
+        const caption = shown.key && shown.caption ? [el('span', 'page-caption', shown.caption)] : [];
+        const draw = () => {
+          node.classList.remove('is-art', 'is-alone');
+          if (shown.key) {
+            node.classList.add('is-icon');
+            node.replaceChildren(icon(shown.key), ...caption);
+          } else if (shown.glyph) {
+            node.classList.add('is-glyph');
+            node.replaceChildren(el('span', 'page-glyph', shown.glyph));
+          } else {
+            node.classList.add(shown.app ? 'is-app' : 'is-text');
+            node.replaceChildren(el('span', shown.app ? 'page-app-name' : 'page-key-text', shown.caption));
+          }
+        };
+        const file = remoteIconFile(item.icon);
+        if (file) {
+          node.classList.add('is-icon', 'is-art');
+          node.classList.toggle('is-alone', caption.length === 0);
+          node.append(remoteIcon(iconUrl(file), {
+            className: 'page-art',
+            fallback: () => {
+              node.classList.remove('is-icon');
+              queueMicrotask(draw);
+              return document.createDocumentFragment();
+            },
+          }), ...caption);
         } else {
-          node.classList.add(shown.app ? 'is-app' : 'is-text');
-          node.append(el('span', shown.app ? 'page-app-name' : 'page-key-text', shown.caption));
+          draw();
         }
         const label = shown.caption ?? shown.glyph ?? (shown.key ? shown.key.replace(/-/g, ' ') : null);
         if (label) node.setAttribute('aria-label', label);
