@@ -82,6 +82,7 @@ test('the integrations ucweb has its own tile for have that file, in the style o
   for (const [, file] of tiles) {
     const drawing = await readFile(new URL(`../public/icons/integrations/${file}.svg`, import.meta.url), 'utf8');
     assert.match(drawing, /^<svg [^>]*viewBox="0 0 90 90" width="90" height="90"><defs><linearGradient .*<rect x="1" y="1" width="88" height="88" rx="20" fill="url\(#bg\)"\/>/, file);
+    for (const [key, paths] of Object.entries(ICONS)) assert.ok(!paths.every((path) => drawing.includes(`"${path}"`)), `${file} reuses the ${key} icon, whose license needs a notice`);
   }
 });
 
