@@ -25,7 +25,7 @@ export function mapping(entityId) {
 }
 
 export async function startFakeRemote({
-  activities = [activity('act.tv', 'Watch TV')], buttonMappings = {}, batteryError = false, entities = {}, uis = {}, art = {}, backgroundImages = {}, browse = {},
+  activities = [activity('act.tv', 'Watch TV')], buttonMappings = {}, batteryError = false, entities = {}, uis = {}, art = {}, backgroundImages = {}, icons = {}, browse = {},
   deviceName = 'Test Den', localization = { language_code: 'en_US', country_code: 'US', measurement_unit: 'METRIC' }, profiles = [], activeProfile = null, profilePages = {}, groups = {}, drivers = [], instances = [], pin = '1234', apiKeys = [],
 } = {}) {
   const state = {
@@ -46,7 +46,7 @@ export async function startFakeRemote({
     uis,
     art,
     browse,
-    browseRequests: [],
+    browseRequests: [], iconRequests: [],
     uiRequests: 0,
     artRequests: 0,
     entityRequests: 0,
@@ -114,6 +114,15 @@ export async function startFakeRemote({
       if (!found) return send(res, 404, { code: 'NOT_FOUND', message: 'No such media' });
       const media = found.pages ? found.pages[Number(query.page ?? 1) - 1] ?? { ...found.media, items: [] } : found.media;
       return send(res, 200, { media }, { 'pagination-count': String(found.total ?? found.media.items?.length ?? 0) });
+    }
+    const icon = url.pathname.match(/^\/api\/resources\/Icon\/([^/]+)$/);
+    if (icon && req.method === 'GET') {
+      const name = decodeURIComponent(icon[1]);
+      state.iconRequests.push(name);
+      const found = req.headers.authorization === `Bearer ${KEY}` ? icons[name] : null;
+      if (!found) return send(res, 404, { code: 'NOT_FOUND', message: 'No data found' });
+      res.writeHead(200, { 'content-type': found.type });
+      return res.end(found.body);
     }
     const background = url.pathname.match(/^\/api\/resources\/BackgroundImage\/([^/]+)$/);
     if (background && req.method === 'GET') {

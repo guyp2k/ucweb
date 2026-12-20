@@ -107,6 +107,7 @@ test('every uc: icon the remotes use is drawn, not spelled out as text', () => {
     'arrow-right-long': 'arrow-right', 'sun-bright': 'sun', 'record-vinyl': 'disc', fire: 'flame',
     ban: 'ban', 'repeat-1': 'repeat-one', film: 'film', 'window-restore': 'window-restore', language: 'language',
     'display-slash': 'display-off', 'wave-square': 'wave-square', 'waveform-lines': 'waveform',
+    weather: 'sun', 'camera-cctv': 'camera', 'cloud-music': 'music', 'music-note': 'music', 'tv-music': 'tv',
   };
   for (const [name, key] of Object.entries(expected)) {
     const resolved = resolveIcon({ icon: `uc:${name}` });

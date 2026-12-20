@@ -25,6 +25,7 @@ before(async () => {
   await writeFile(path.join(dir, `${HOSTNAME}.key`), KEY);
   await writeFile(path.join(dir, 'pin.hash'), await hashPin(PIN));
   fake = await startFakeRemote({
+    icons: { 'icon-rh.svg': { type: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>' } },
     buttonMappings: { 'act.tv': mapping('media.tv') },
     uis: {
       'act.tv': {
@@ -427,4 +428,15 @@ test('a signed-in browser reads a macro\'s readiness, and only for a macro', asy
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { verdict: 'nothing', steps: 0, runs: 0, problems: [] });
   assert.equal((await authed(route('light.desk'))).status, 404);
+});
+
+test('an icon from the remote is served to a signed-in browser, and an SVG opened by itself can run nothing', async () => {
+  const url = (name) => `${base}/api/remotes/${encodeURIComponent(fake.address)}/icons/${name}`;
+  assert.equal((await fetch(url('icon-rh.svg'))).status, 401);
+  const response = await fetch(url('icon-rh.svg'), { headers: { cookie } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/svg+xml');
+  assert.match(response.headers.get('content-security-policy'), /^default-src 'none';.*; sandbox$/);
+  assert.equal((await fetch(url('gone.svg'), { headers: { cookie } })).status, 404);
+  assert.equal((await fetch(url('..%2Factivities'), { headers: { cookie } })).status, 400);
 });

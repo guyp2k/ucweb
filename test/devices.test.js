@@ -126,7 +126,7 @@ test('the entity list pages through every entity and leaves activities to the ac
   assert.deepEqual(fake.state.listRequests.filter((request) => request.path === '/api/entities').map((request) => request.page), [1, 2]);
   const sensor = entities.find((view) => view.id === 'sensor.temp');
   assert.deepEqual([sensor.deviceClass, sensor.icon, sensor.value, sensor.unit], ['temperature', 'uc:sensor', '68.4', '°F']);
-  assert.equal(entities.find((view) => view.id === 'media.tv').icon, null);
+  assert.equal(entities.find((view) => view.id === 'media.tv').icon, 'custom:android.jpg');
 });
 
 test('integrations never pass on setup data, and drivers without a device are listed apart', () => {
@@ -136,15 +136,15 @@ test('integrations never pass on setup data, and drivers without a device are li
     { driver_id: 'odd', name: { en: 'Odd' }, driver_type: 'WHATEVER', driver_state: 'SLEEPY' },
   ];
   const instances = [
-    { integration_id: 'hass.main', driver_id: 'hass', name: { en: 'Home Assistant (I)' }, enabled: true, device_state: 'CONNECTED', setup_data: { token: 'ha-long-lived-token', url: 'ws://ha:8123' } },
+    { integration_id: 'hass.main', driver_id: 'hass', name: { en: 'Home Assistant (I)' }, icon: 'custom:ha.png', enabled: true, device_state: 'CONNECTED', setup_data: { token: 'ha-long-lived-token', url: 'ws://ha:8123' } },
     { integration_id: 'lost.main', driver_id: 'lost', name: { en: 'Lost' }, device_state: 'WEIRD' },
   ];
   const result = toIntegrations(drivers, instances);
   const text = JSON.stringify(result);
   for (const secret of ['ha-long-lived-token', 'ws://ha:8123', 'driver-secret', 'setup_data', 'token']) assert.ok(!text.includes(secret), secret);
   assert.deepEqual(result.integrations, [
-    { id: 'hass.main', name: 'Home Assistant', version: '0.17.0', developer: 'Unfolded Circle ApS', kind: 'Built in', state: 'CONNECTED', enabled: true },
-    { id: 'lost.main', name: 'Lost', version: null, developer: null, kind: null, state: null, enabled: null },
+    { id: 'hass.main', name: 'Home Assistant', version: '0.17.0', developer: 'Unfolded Circle ApS', kind: 'Built in', icon: 'custom:ha.png', state: 'CONNECTED', enabled: true },
+    { id: 'lost.main', name: 'Lost', version: null, developer: null, kind: null, icon: null, state: null, enabled: null },
   ]);
   assert.deepEqual(result.drivers.map((driver) => [driver.name, driver.kind, driver.state]), [['Eversolo', 'Custom', 'ACTIVE'], ['Odd', null, null]]);
 });

@@ -677,6 +677,37 @@ svg {
   color: var(--on-accent);
 }
 
+.remote-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.remote-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.remote-art.is-line {
+  background: currentColor;
+  mask: var(--art) center / contain no-repeat;
+}
+
+.tile-icon .remote-art img,
+.dev-icon .remote-art img,
+.dev-art .remote-art img {
+  border-radius: 22%;
+}
+
+.tile .tile-icon:has(> .remote-art:not(.is-line)),
+.dev-icon:has(> .remote-art:not(.is-line)),
+.dev-tile.is-active .dev-icon:has(> .remote-art:not(.is-line)),
+.dev-art:has(> .remote-art:not(.is-line)) {
+  background: none;
+}
+
 .tile-main {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr);
@@ -1688,6 +1719,32 @@ svg {
   flex-direction: column;
 }
 
+.page-art {
+  flex: none;
+  width: clamp(30px, 56cqmin, 54px);
+  height: clamp(30px, 56cqmin, 54px);
+  color: var(--text);
+}
+
+.page-static .page-art {
+  color: var(--muted);
+}
+
+.page-item.is-alone .page-art {
+  width: 100%;
+  height: 100%;
+  max-height: 96px;
+}
+
+.page-item.is-alone .page-art.is-line {
+  max-width: 64px;
+  max-height: 64px;
+}
+
+.page-key.is-art:hover:not(:disabled) .page-art.is-line {
+  color: var(--accent);
+}
+
 .page-glyph {
   font-family: var(--font-display);
   font-size: clamp(1rem, 42cqmin, 1.6rem);
@@ -2467,6 +2524,11 @@ svg {
   background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 30%, var(--accent-fill)), var(--accent-fill));
   box-shadow: 0 10px 26px color-mix(in srgb, var(--accent-fill) 40%, transparent);
   color: var(--on-accent);
+}
+
+.is-idle .activity-grid:not(.is-devices) .tile-icon:has(> .remote-art:not(.is-line)) {
+  background: none;
+  box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
 }
 
 .is-idle .activity-grid:not(.is-devices) .tile-icon svg {
@@ -4193,7 +4255,7 @@ body.has-nav-open {
   height: 46px;
 }
 
-.dev-art img {
+.dev-art > img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -4201,7 +4263,7 @@ body.has-nav-open {
   transition: opacity 0.3s;
 }
 
-.dev-art img.is-loaded {
+.dev-art > img.is-loaded {
   opacity: 1;
 }
 

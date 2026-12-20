@@ -27,6 +27,8 @@ const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
 };
 
+const IMAGE_POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'; sandbox";
+
 const MAX_BODY_BYTES = 4096;
 
 export async function assetVersion(publicDir) {
@@ -70,6 +72,7 @@ function sendJson(res, status, body, headers = {}) {
 function sendImage(res, image, cacheControl) {
   res.writeHead(200, {
     ...SECURITY_HEADERS,
+    'content-security-policy': IMAGE_POLICY,
     'content-type': image.type,
     'content-length': image.body.length,
     'cache-control': cacheControl,
@@ -217,6 +220,9 @@ export function createServer({ remotes, publicDir, themes, defaultTheme, auth, v
     if (parts.length === 4 && parts[0] === 'remotes' && parts[2] === 'backgrounds' && method === 'GET') {
       if (!/^[0-9a-f]{20}$/.test(parts[3])) throw new HttpError(400, 'That is not a picture key.');
       return sendImage(res, await findRemote(parts[1]).backgroundImage(parts[3]), 'private, max-age=3600');
+    }
+    if (parts.length === 4 && parts[0] === 'remotes' && parts[2] === 'icons' && method === 'GET') {
+      return sendImage(res, await findRemote(parts[1]).iconImage(parts[3]), 'private, max-age=3600');
     }
     if (parts.length === 5 && parts[0] === 'remotes' && parts[2] === 'entities' && parts[4] === 'player') {
       const remote = findRemote(parts[1]);

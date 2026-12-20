@@ -6,7 +6,7 @@ import { createPager } from './pages.js';
 import { createBrowser } from './browser.js';
 import { createChooser } from './chooser.js';
 import { createPlayer } from './player.js';
-import { createDeviceTiles, icon, iconFor, renderIntegrations, stateLabel, TYPE_ICONS, TYPE_LABELS } from './devices.js';
+import { createDeviceTiles, icon, iconFor, iconOr, renderIntegrations, stateLabel, TYPE_ICONS, TYPE_LABELS } from './devices.js';
 import { activityIconFor, pageIconFor } from './icons.js';
 import { createBackdropChoice, createStage } from './stage.js';
 
@@ -493,6 +493,8 @@ function renderStatus(remote) {
   container.replaceChildren(...children);
 }
 
+const iconUrl = (file) => `/api/remotes/${encodeURIComponent(state.remoteId)}/icons/${encodeURIComponent(file)}`;
+
 async function setPower(remote, activity, on) {
   if (on) state.control = { kind: 'activity', id: activity.id };
   flashLogo();
@@ -523,7 +525,7 @@ function activityTile(remote, activity, target) {
   main.type = 'button';
   main.disabled = !remote.online;
   const glyph = el('span', 'tile-icon');
-  glyph.append(icon(activityIconFor(activity)));
+  glyph.append(iconOr(activityIconFor(activity), activity.icon, iconUrl));
   main.append(glyph, el('span', 'tile-name', activity.name));
   if (activity.description) main.append(el('span', 'tile-description', activity.description));
   main.append(el('span', 'badge', STATE_LABELS[stateName] ?? stateName));
@@ -711,7 +713,7 @@ function renderBrowse(remote, screen) {
     }
     const count = entry.data.integrations.length;
     $('browse-meta').textContent = `${count} ${count === 1 ? 'integration' : 'integrations'}`;
-    renderIntegrations(body, entry.data);
+    renderIntegrations(body, entry.data, iconUrl);
     return;
   }
   $('browse-title').textContent = 'Entities';
@@ -1483,6 +1485,7 @@ async function boot() {
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
+    iconUrl,
     onBackground: (id, background) => {
       state.backdropChoice.open(id, background);
       renderStage();
@@ -1510,6 +1513,7 @@ async function boot() {
     onOpenPlayer: openPlayer,
     onOpenDevice: (entityId) => focusControl({ kind: 'device', id: entityId }),
     imageUrl: (entityId, version) => imageUrl(state.remoteId, entityId, version),
+    iconUrl,
     choose: (options) => state.chooser.choose(options),
     readiness: (entityId) => readinessFor(state.remoteId, entityId),
   });

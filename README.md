@@ -46,9 +46,9 @@ The screenshots use made-up remotes, activities and music.
   keyboard) flips between the pages and the control pad, and each browser remembers which one you use. The keyboard
   shortcuts for the pad work in both views. Buttons send exactly the command the
   page stores. Media widgets show artwork, title, artist and live progress, and sensor and select widgets show their
-  current value, all updated live. ucweb draws every icon itself in the current theme, picked from what the button
-  does (the input it selects, the app it opens, the command it sends), so a page looks the same in every theme.
-  Apps are shown by name, never by logo. The last page you looked at is remembered for each activity.
+  current value, all updated live. Icons you uploaded to the remote are shown as they are there; the
+  others are ucweb's own, picked from what the button does (the input it selects, the app it opens, the command it
+  sends). The last page you looked at is remembered for each activity.
 - **Page backgrounds** (remote firmware 2.14): the background image of the open page, or its activity's default, fills the
   whole window, with the scale, position and dimming chosen on the remote. Panels and buttons turn to glass over it, and
   ucweb dims the image further where the text would be hard to read. With nothing running, each page of the menu gets the
@@ -244,9 +244,12 @@ page. ucweb remembers the last page per activity.
   <img src="docs/screenshots/phone-controls.webp" width="200" alt="Control pad with D-pad, volume, channel and transport">
 </p>
 
-**Icons.** ucweb draws every icon itself, in the current theme, from what the button does: the input it selects
-(HDMI, USB, optical, RCA, XLR, Bluetooth...), the command it sends (home, back, menu, settings) or the app it opens.
-Apps appear by name. Icon images uploaded to the remote are not shown, so pages look consistent in every theme.
+**Icons.** Activities, entities, integrations and page buttons show the icon images uploaded to the remote. Logos keep
+their colors; a one-color drawing, such as a white HDMI plug, takes the theme's text color so it stays visible on light
+themes. For the remote's built-in icons, or an image it no longer has, ucweb draws its own in the current theme, from
+what the button does: the input it selects (HDMI, USB, optical, RCA, XLR, Bluetooth...) or the command it sends (home,
+back, menu, settings). An app without an image appears by name. The Apple TV
+and Philips Hue integrations come without an image, so ucweb brings its own for those two.
 
 **Media.** A media widget shows artwork, title, artist and live progress, with previous, play and pause, next,
 shuffle, repeat, the library and the source picker underneath, each only when that player supports it. Tap the
