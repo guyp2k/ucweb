@@ -9,13 +9,23 @@ const CHANNELS = [
   'entity_activity', 'entity_media_player', 'entity_sensor', 'entity_select', 'entity_light', 'entity_switch', 'entity_climate',
   'entity_cover', 'entity_button', 'entity_macro', 'entity_remote', 'battery_status', 'profiles', 'integrations',
 ];
-const WIDGET_ENTITY_TYPES = new Set(['media_player', 'sensor', 'select']);
+const WIDGET_TARGETS = {
+  media_player: (item) => item.media_player_id,
+  sensor: (item) => item.sensor?.sensor_id,
+  select: (item) => item.select?.select_id,
+  toggle: (item) => item.toggle?.entity_id,
+  color_wheel: (item) => item.color_wheel?.entity_id,
+};
+const WIDGET_ENTITY_TYPES = new Set(['media_player', 'sensor', 'select', 'light', 'switch', 'climate', 'remote']);
+const TOGGLE_FEATURES = ['on_off', 'mute', 'shuffle'];
+const ON_STATES = { light: ['ON'], switch: ['ON'], remote: ['ON'], media_player: ['ON', 'PLAYING', 'PAUSED', 'BUFFERING', 'STANDBY'] };
+const CLIMATE_NOT_ON = new Set(['OFF', 'UNKNOWN', 'UNAVAILABLE']);
 const PROFILE_EVENTS = new Set(['profile_change', 'active_profile_change']);
 const INTEGRATION_EVENTS = new Set(['integration_change', 'integration_driver_change']);
 const POWER_TYPES = new Set(['light', 'switch']);
 const CLIMATE_MODES = [['on_off', 'OFF'], ['heat', 'HEAT'], ['cool', 'COOL'], ['target_temperature_range', 'HEAT_COOL'], ['fan', 'FAN']];
 const DEVICE_FEATURES = {
-  light: ['on_off', 'toggle', 'dim'],
+  light: ['on_off', 'toggle', 'dim', 'color'],
   switch: ['on_off', 'toggle'],
   climate: ['on_off', 'heat', 'cool', 'current_temperature', 'target_temperature'],
   cover: ['open', 'close', 'stop', 'position'],
@@ -25,7 +35,7 @@ const TEMPERATURE_UNITS = { CELSIUS: '°C', FAHRENHEIT: '°F' };
 const REMOTE_TEMPERATURE_UNITS = { METRIC: '°C', UK: '°C', US: '°F' };
 const TARGET_COMMANDS = { '°C': 'climate.target_temperature_c', '°F': 'climate.target_temperature_f' };
 const SYSTEM_COMMANDS = new Set(['REBOOT', 'POWER_OFF']);
-const ITEM_TYPES = new Set(['text', 'icon', 'media_player', 'sensor', 'select']);
+const ITEM_TYPES = new Set(['text', 'icon', ...Object.keys(WIDGET_TARGETS)]);
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const REPEAT_MODES = new Set(['OFF', 'ALL', 'ONE']);
@@ -137,8 +147,9 @@ function toItem(item, index) {
   const x = whole(item.location?.x, 0);
   const y = whole(item.location?.y, 0);
   if (x === null || y === null) return null;
-  const entityId = item.media_player_id ?? item.sensor?.sensor_id ?? item.select?.select_id ?? null;
-  if (WIDGET_ENTITY_TYPES.has(item.type) && !entityId) return null;
+  const isWidget = Object.hasOwn(WIDGET_TARGETS, item.type);
+  const entityId = isWidget ? WIDGET_TARGETS[item.type](item) : null;
+  if (isWidget && !entityId) return null;
   const text = typeof item.text === 'string' && item.text ? item.text : null;
   const icon = typeof item.icon === 'string' && item.icon ? item.icon : null;
   if (item.type === 'text' && !text) return null;
@@ -151,16 +162,27 @@ function toItem(item, index) {
     width: whole(item.size?.width, 1) ?? 1,
     height: whole(item.size?.height, 1) ?? 1,
     text,
-    icon: item.type === 'icon' ? icon : null,
+    icon: item.type === 'icon' || item.type === 'toggle' ? icon : null,
     hint: item.type === 'icon' ? iconHint(item.command) : null,
     action: (item.type === 'text' || item.type === 'icon') && Boolean(item.command?.entity_id && item.command?.cmd_id),
-    entityId: WIDGET_ENTITY_TYPES.has(item.type) ? entityId : null,
+    entityId,
   };
   if (item.type === 'sensor') {
     view.showLabel = item.sensor.show_label === true;
     view.showUnit = item.sensor.show_unit !== false;
   }
   if (item.type === 'select') view.showLabel = item.select.show_name === true;
+  if (item.type === 'media_player') view.showControls = item.media_player?.show_controls !== false;
+  if (item.type === 'toggle') {
+    view.feature = item.toggle.feature ?? 'on_off';
+    view.showLabel = item.toggle.show_name === true;
+    view.labelTop = item.toggle.label_position === 'top';
+  }
+  if (item.type === 'color_wheel') {
+    view.showLabel = item.color_wheel.show_name === true;
+    view.labelTop = item.color_wheel.label_position !== 'bottom';
+    view.live = item.color_wheel.update_mode === 'live';
+  }
   return view;
 }
 
@@ -203,7 +225,10 @@ export function deviceInterface(entity) {
   return {
     pages: pages.map((page) => ({
       ...page,
-      items: (Array.isArray(page?.items) ? page.items : []).map((item) => (item?.command ? { ...item, command: deviceCommand(entity, item.command) } : item)),
+      items: (Array.isArray(page?.items) ? page.items : []).map((item) => {
+        if (item?.type === 'toggle') return { ...item, toggle: { ...item.toggle, entity_id: entity.entity_id } };
+        return item?.command ? { ...item, command: deviceCommand(entity, item.command) } : item;
+      }),
     })),
   };
 }
@@ -338,8 +363,41 @@ export function toIntegrations(drivers, instances) {
   return { integrations, drivers: idle };
 }
 
+function toggleOf({ entity_type: type, features, attributes }, feature) {
+  const can = (name) => features.includes(name);
+  if (feature === 'on_off') {
+    if (type !== 'climate' && !Object.hasOwn(ON_STATES, type)) return null;
+    if (!POWER_TYPES.has(type) && !can('on_off')) return null;
+    if (type === 'climate') {
+      const on = typeof attributes.state === 'string' && !CLIMATE_NOT_ON.has(attributes.state);
+      return { on, cmdId: on ? 'climate.off' : 'climate.on' };
+    }
+    const on = ON_STATES[type].includes(attributes.state);
+    return { on, cmdId: `${type}.${can('toggle') ? 'toggle' : on ? 'off' : 'on'}` };
+  }
+  if (type !== 'media_player') return null;
+  if (feature === 'mute' && (can('mute_toggle') || (can('mute') && can('unmute')))) {
+    const on = attributes.muted === true;
+    return { on, cmdId: `media_player.${can('mute_toggle') ? 'mute_toggle' : on ? 'unmute' : 'mute'}` };
+  }
+  if (feature === 'shuffle' && can('shuffle')) {
+    const on = attributes.shuffle === true;
+    return { on, cmdId: 'media_player.shuffle', params: { shuffle: !on } };
+  }
+  return null;
+}
+
+function toggleStates(watched, attributes) {
+  const states = {};
+  for (const feature of TOGGLE_FEATURES) {
+    const found = toggleOf({ entity_type: watched.entity_type, features: watched.features ?? [], attributes }, feature);
+    if (found) states[feature] = found.on;
+  }
+  return states;
+}
+
 const DEVICE_ACTIONS = {
-  light: { on: {}, off: {}, toggle: {}, brightness: { features: ['dim'] } },
+  light: { on: {}, off: {}, toggle: {}, brightness: { features: ['dim'] }, color: { features: ['color'] } },
   switch: { on: {}, off: {}, toggle: {} },
   climate: { on: { features: ['on_off'] }, off: { features: ['on_off'] }, mode: {}, target: { features: ['target_temperature'] } },
   cover: { open: { features: ['open'] }, close: { features: ['close'] }, stop: { features: ['stop'] }, position: { features: ['position'] } },
@@ -424,6 +482,7 @@ export function toEntityView(watched, now = Date.now(), art = loadableArt(watche
   } else if (Object.hasOwn(DEVICE_FEATURES, watched.entity_type)) {
     Object.assign(view, deviceView(watched, attributes, measurementUnit));
   }
+  if (watched.entity_type === 'climate' || Object.hasOwn(ON_STATES, watched.entity_type)) view.toggles = toggleStates(watched, attributes);
   return view;
 }
 
@@ -440,9 +499,12 @@ function deviceView(watched, attributes, measurementUnit) {
   const features = DEVICE_FEATURES[type].filter((feature) => watched.features.includes(feature));
   if (POWER_TYPES.has(type)) {
     const brightness = finite(attributes.brightness);
+    const hue = finite(attributes.hue);
+    const saturation = finite(attributes.saturation);
     return {
       features: [...new Set(['on_off', 'toggle', ...features])],
       brightness: type === 'light' && brightness !== null ? Math.round((Math.min(255, Math.max(0, brightness)) / 255) * 100) : null,
+      color: type === 'light' && hue !== null && saturation !== null ? { hue, saturation } : null,
     };
   }
   if (type === 'climate') {
@@ -651,9 +713,20 @@ export class Remote extends EventEmitter {
     const ui = await this.#ui(targetId, kind);
     const page = ui.pages.find((candidate) => candidate.id === pageId);
     if (!page) throw new HttpError(404, `${target.name} has no page ${pageId}.`);
-    const command = ui.commands.get(`${pageId}\n${index}`);
+    const item = page.items.find((candidate) => candidate.index === index);
+    const command = item?.type === 'toggle' ? this.#toggleCommand(item) : ui.commands.get(`${pageId}\n${index}`);
     if (!command) throw new HttpError(409, `That item on ${page.name ?? 'this page'} does nothing.`);
     await this.#command(command);
+  }
+
+  #toggleCommand({ entityId, feature }) {
+    const watched = this.#watched.get(entityId);
+    if (!watched) throw new HttpError(404, `${this.#label} no longer has ${entityId}.`);
+    const name = localizedText(watched.name) ?? entityId;
+    if (watched.attributes.state === 'UNAVAILABLE') throw new HttpError(409, `${name} is unavailable.`);
+    const found = toggleOf(watched, feature);
+    if (!found) throw new HttpError(409, `${name} has no ${String(feature).replace(/_/g, ' ')} switch.`);
+    return { entityId, cmdId: found.cmdId, params: found.params };
   }
 
   async mediaImage(entityId) {
@@ -853,6 +926,11 @@ export class Remote extends EventEmitter {
     if (action === 'brightness') {
       if (!Number.isInteger(value) || value < 0 || value > 100) throw new HttpError(400, 'Send a brightness from 0 to 100.');
       command = { entityId, cmdId: 'light.on', params: { brightness: Math.round((value / 100) * 255) } };
+    } else if (action === 'color') {
+      const { hue, saturation } = value ?? {};
+      const within = (number, high) => Number.isInteger(number) && number >= 0 && number <= high;
+      if (!within(hue, 360) || !within(saturation, 255)) throw new HttpError(400, 'Send a hue from 0 to 360 and a saturation from 0 to 255.');
+      command = { entityId, cmdId: 'light.on', params: { hue, saturation } };
     } else if (action === 'mode') {
       const modes = climateModes(watched.features);
       if (!modes.includes(value)) throw new HttpError(400, `${name} can be set to ${modes.join(', ') || 'no mode'}.`);

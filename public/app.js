@@ -1062,29 +1062,33 @@ async function playerCommand(remoteId, entityId, action, value) {
 
 async function deviceCommand(entityId, action, value) {
   const remote = currentRemote();
-  if (!remote?.online) return;
+  if (!remote?.online) return false;
   flashLogo();
   try {
     await api(`/api/remotes/${encodeURIComponent(remote.id)}/entities/${encodeURIComponent(entityId)}/control`, {
       method: 'POST',
       body: JSON.stringify(value === undefined ? { action } : { action, value }),
     });
+    return true;
   } catch (error) {
     toast(error.message);
     const entity = entityOf(remote.id, entityId);
     if (entity) applyEntity(remote.id, entity);
+    return false;
   }
 }
 
 async function pressItem(pageId, index) {
   const remote = currentRemote();
   const target = controlledTarget(remote);
-  if (!remote || !target) return;
+  if (!remote || !target) return false;
   flashLogo();
   try {
     await api(`${targetPath(remote, target)}/pages/${encodeURIComponent(pageId)}/items/${index}`, { method: 'POST', body: '{}' });
+    return true;
   } catch (error) {
     toast(error.message);
+    return false;
   }
 }
 
@@ -1425,6 +1429,7 @@ async function boot() {
   const imageUrl = (remoteId, entityId, version) => `/api/remotes/${encodeURIComponent(remoteId)}/entities/${encodeURIComponent(entityId)}/image?v=${encodeURIComponent(version)}`;
   state.pager = createPager($('pages'), {
     onPress: pressItem,
+    onColor: (entityId, color) => deviceCommand(entityId, 'color', color),
     onIndex: rememberPage,
     imageUrl,
     onOpenPlayer: openPlayer,
