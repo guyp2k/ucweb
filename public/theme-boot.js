@@ -16,4 +16,11 @@
     cards = null;
   }
   if (cards === 'compact' || cards === 'large') document.documentElement.dataset.cards = cards;
+  let nav = null;
+  try {
+    nav = localStorage.getItem('ucweb.nav');
+  } catch {
+    nav = null;
+  }
+  if (nav === 'icons' || nav === 'names') document.documentElement.dataset.nav = nav;
 })();
