@@ -137,7 +137,7 @@ async function serveStatic(publicDir, pathname, res) {
   return true;
 }
 
-export function createServer({ remotes, publicDir, themes, defaultTheme, auth, version }) {
+export function createServer({ remotes, publicDir, themes, defaultTheme, auth, version, radioCovers = null }) {
   const root = path.resolve(publicDir);
   const byId = new Map(remotes.map((remote) => [remote.id, remote]));
 
@@ -339,6 +339,7 @@ export function createServer({ remotes, publicDir, themes, defaultTheme, auth, v
   }, 30000);
   sockets.on('connection', (client) => {
     client.isAlive = true;
+    if (radioCovers) client.on('close', radioCovers.addViewer());
     client.on('pong', () => {
       client.isAlive = true;
     });

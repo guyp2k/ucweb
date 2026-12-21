@@ -22,6 +22,11 @@ export function loadConfig(env) {
     throw new Error(`PORT must be a whole number from 1 to 65535, got "${env.PORT}".`);
   }
 
+  const rabbitHoleUrl = (env.UCWEB_RABBIT_HOLE_URL ?? '').trim() || null;
+  if (rabbitHoleUrl && !/^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/?$/.test(rabbitHoleUrl)) {
+    throw new Error('UCWEB_RABBIT_HOLE_URL must be the address of Rabbit Hole, for example http://192.168.1.30:3777');
+  }
+
   const configDir = env.UCWEB_CONFIG_DIR || '/config';
   return {
     remotes,
@@ -29,5 +34,6 @@ export function loadConfig(env) {
     configDir,
     keysDir: env.UC_KEYS_DIR || path.join(configDir, 'keys'),
     defaultTheme: env.UCWEB_THEME || 'miyara',
+    rabbitHoleUrl,
   };
 }

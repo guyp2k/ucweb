@@ -363,6 +363,7 @@ keys, PIN and sign-ins are kept in `/config`.
 | `UC_KEYS_DIR` | `$UCWEB_CONFIG_DIR/keys` | Where the `<hostname>.key` files are. |
 | `PORT` | `8080` | Port the web app listens on. |
 | `UCWEB_THEME` | `miyara` | Theme for browsers that have not picked one: `miyara`, `original`, `colorful-light`, `roon`, `roon-light`, `pats-blue`, `dark-orange`, `copper` or `graphite-brass`. The menu shows them by name: `original` is Mindshovel Colorful, `roon` Mindshovel Dark, `roon-light` Mindshovel Light and `pats-blue` Mindshovel Blue. |
+| `UCWEB_RABBIT_HOLE_URL` | (off) | Address of [Rabbit Hole](https://github.com/guyp2k/RabbitHole-Fork), for example `http://192.168.1.30:3777`. With it, a radio song played by Roon shows its album cover instead of the station's logo, when Rabbit Hole knows the song. ucweb asks when the song changes and a browser is open. |
 | `PUID` / `PGID` | `1000` | Owner of the config folder. The container fixes the folder's ownership at start and then drops root. Unraid uses 99 and 100. |
 
 ## Security
