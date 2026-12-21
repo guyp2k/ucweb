@@ -34,6 +34,7 @@ const topLevel = (selector) => {
 test('the big launcher cards show only while the card size is not compact', async () => {
   const css = await read('styles.css');
   const selectors = [...css.matchAll(/(?:^|\n|\})\s*([^{}@]+)\{/g)].map(([, selector]) => selector.trim())
+    .filter((selector) => !selector.startsWith(':root[data-cards="compact"]'))
     .filter((selector) => selector.includes('.is-idle .activity-grid:not(.is-devices)') || selector.includes('.is-idle .activities > .activity-grid'));
   assert.ok(selectors.length >= 10, `found ${selectors.length} launcher rules`);
   for (const selector of selectors) {
@@ -47,6 +48,24 @@ test('on a phone compact cards are one per row, like the player cards', async ()
   const rule = phone.match(/\n {2}:root\[data-cards="compact"\] \.activity-grid \{([^}]*)\}/);
   assert.ok(rule, 'phone rule for compact cards');
   assert.match(rule[1], /grid-template-columns: minmax\(0, 1fr\);/);
+});
+
+const ruleBody = (css, selector) => css.match(new RegExp(`\\n${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1];
+
+test('compact activity cards are about as big as the device cards and use the same columns', async () => {
+  const css = await readFile(path.join(publicDir, 'styles.css'), 'utf8');
+  const scope = ':root[data-cards="compact"] .is-idle .activity-grid:not(.is-devices)';
+  assert.match(ruleBody(css, scope) ?? '', /grid-template-columns: repeat\(auto-fill, minmax\(250px, 1fr\)\);/);
+  assert.match(css.match(/\n\.activity-grid\.is-devices \{([^}]*)\}/)[1], /minmax\(250px, 1fr\)/);
+  const main = ruleBody(css, `${scope} .tile-main`) ?? '';
+  assert.ok(Number(main.match(/min-height: (\d+)px/)?.[1]) >= 110, 'desktop card height');
+  assert.match(main, /grid-template-columns: 56px minmax\(0, 1fr\);/);
+  assert.match(ruleBody(css, `${scope} .tile-icon`) ?? '', /width: 56px;\s*height: 56px;/);
+});
+
+test('the last control of a device card sits on its bottom edge, so buttons line up across a row', async () => {
+  const css = await readFile(path.join(publicDir, 'styles.css'), 'utf8');
+  assert.match(ruleBody(css, '.dev-tile > :last-child:not(.dev-head)') ?? '', /margin-top: auto;/);
 });
 
 test('the saved card size is applied before the page paints, and only a known size is used', async () => {
