@@ -309,6 +309,10 @@ everything else from the remotes are never saved on the phone; ucweb needs the s
 cards while nothing is running, or **Compact**, the same short cards ucweb shows while an activity runs, so more fit
 on screen (on a phone, one per row, like the player cards). Each browser keeps its own choice.
 
+**Sidebar.** On a wide screen the button at the top of the sidebar folds it to **icons only**, and brings the names
+back. While it is folded, pointing at an icon shows the page's name and how many items it has. Each browser keeps its
+own choice. Narrow screens and phones keep the slide-out menu with names.
+
 **Themes.** Pick one from the palette menu at the top right. Each browser keeps its own choice.
 The nine themes match [brookwoodav.com](https://brookwoodav.com), in the same order:
 

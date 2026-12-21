@@ -12,7 +12,7 @@ import { createBackdropChoice, createStage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
 
-const STORAGE = { theme: 'ucweb.theme', remote: 'ucweb.remote', pages: 'ucweb.pages', view: 'ucweb.view', screen: 'ucweb.screen', haptics: 'ucweb.haptics', cards: 'ucweb.cards' };
+const STORAGE = { theme: 'ucweb.theme', remote: 'ucweb.remote', pages: 'ucweb.pages', view: 'ucweb.view', screen: 'ucweb.screen', haptics: 'ucweb.haptics', cards: 'ucweb.cards', nav: 'ucweb.nav' };
 const PINNED_NAV = '(min-width: 1200px)';
 const ALL_ACTIVITIES = { id: '', name: 'Activities', items: null };
 const REPEAT_DELAY_MS = 400;
@@ -1471,6 +1471,41 @@ function initNav() {
   syncNav();
 }
 
+function showNavTip(item) {
+  const tip = $('nav-tip');
+  tip.hidden = !item || !navPinned() || document.documentElement.dataset.nav !== 'icons';
+  if (tip.hidden) return;
+  const count = item.querySelector('.nav-count').textContent;
+  tip.replaceChildren(el('span', null, item.querySelector('.nav-text').textContent));
+  if (count) tip.append(el('span', 'nav-tip-count', count));
+  const box = item.getBoundingClientRect();
+  tip.style.left = `${box.right + 14}px`;
+  tip.style.top = `${box.top + box.height / 2}px`;
+}
+
+function initNavFold() {
+  const nav = $('nav');
+  const button = $('nav-fold');
+  const apply = (mode) => {
+    document.documentElement.dataset.nav = mode;
+    const label = mode === 'icons' ? 'Show names' : 'Show icons only';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    showNavTip(null);
+  };
+  apply(load(STORAGE.nav) === 'icons' ? 'icons' : 'names');
+  button.addEventListener('click', () => {
+    const mode = document.documentElement.dataset.nav === 'icons' ? 'names' : 'icons';
+    save(STORAGE.nav, mode);
+    apply(mode);
+  });
+  nav.addEventListener('pointerover', (event) => showNavTip(event.pointerType === 'touch' ? null : event.target.closest('.nav-item')));
+  nav.addEventListener('pointerleave', () => showNavTip(null));
+  nav.addEventListener('focusin', (event) => showNavTip(event.target.matches(':focus-visible') ? event.target.closest('.nav-item') : null));
+  nav.addEventListener('focusout', () => showNavTip(null));
+  nav.addEventListener('scroll', () => showNavTip(null), { passive: true });
+}
+
 function initBrowse() {
   const search = $('browse-search');
   search.addEventListener('input', () => {
@@ -1536,6 +1571,7 @@ async function boot() {
   initHaptics();
   initThemePicker();
   initCardPicker();
+  initNavFold();
   setInterval(tickAges, AGE_TICK_MS);
   setInterval(tickSnapshots, SNAPSHOT_TICK_MS);
   if ('serviceWorker' in navigator) {

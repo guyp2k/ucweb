@@ -98,6 +98,9 @@
     <nav class="nav" id="nav" aria-label="Sections">
       <div class="nav-head">
         <span class="nav-remote" id="nav-remote"></span>
+        <button class="nav-fold" id="nav-fold" type="button" aria-label="Show icons only" title="Show icons only" aria-controls="nav">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="nav-fold-in" d="M16 9l-3 3 3 3"/><path class="nav-fold-out" d="M13 9l3 3-3 3"/></svg>
+        </button>
         <button class="nav-close" id="nav-close" type="button" aria-label="Close the menu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -135,6 +138,7 @@
       </div>
     </nav>
     <div class="nav-scrim" id="nav-scrim" hidden></div>
+    <div class="nav-tip" id="nav-tip" aria-hidden="true" hidden></div>
 
     <main class="page" id="app">
       <section class="section status-section" aria-labelledby="status-title">

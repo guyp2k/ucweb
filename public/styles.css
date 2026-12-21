@@ -4114,6 +4114,7 @@ button.media-art:focus-visible {
 
 .menu-button,
 .nav-close,
+.nav-fold,
 .control-release {
   display: inline-grid;
   place-items: center;
@@ -4130,6 +4131,7 @@ button.media-art:focus-visible {
 
 .menu-button svg,
 .nav-close svg,
+.nav-fold svg,
 .control-release svg {
   width: 20px;
   height: 20px;
@@ -4137,6 +4139,7 @@ button.media-art:focus-visible {
 
 .menu-button:hover,
 .nav-close:hover,
+.nav-fold:hover,
 .control-release:hover {
   color: var(--text);
   border-color: var(--muted);
@@ -4263,6 +4266,40 @@ button.media-art:focus-visible {
   font-size: 0.78rem;
 }
 
+:root:not([data-nav="icons"]) .nav-fold-out,
+:root[data-nav="icons"] .nav-fold-in {
+  display: none;
+}
+
+.nav-tip {
+  position: fixed;
+  z-index: 28;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-50%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.nav-tip[hidden] {
+  display: none;
+}
+
+.nav-tip-count {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .nav-scrim {
   position: fixed;
   inset: 0;
@@ -4283,6 +4320,11 @@ body.has-nav-open {
 }
 
 @media (max-width: 1199px) {
+  .nav-fold,
+  .nav-tip {
+    display: none;
+  }
+
   .nav {
     position: fixed;
     inset: 0 auto 0 0;
@@ -4331,7 +4373,55 @@ body.has-nav-open {
   }
 
   .nav-head {
-    padding-right: 10px;
+    padding-right: 4px;
+  }
+
+  :root[data-nav="icons"] .shell:not([hidden]) {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  :root[data-nav="icons"] .nav {
+    padding-inline: 12px;
+    scrollbar-width: none;
+  }
+
+  :root[data-nav="icons"] .nav-head {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  :root[data-nav="icons"] .nav-remote,
+  :root[data-nav="icons"] #nav-pages-label {
+    display: none;
+  }
+
+  :root[data-nav="icons"] .nav-label {
+    height: 1px;
+    margin: 12px 8px;
+    overflow: hidden;
+    background: var(--hairline);
+    color: transparent;
+  }
+
+  :root[data-nav="icons"] .nav-item {
+    grid-template-columns: 20px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  :root[data-nav="icons"] :is(.nav-text, .nav-count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :root[data-nav="icons"] .nav-note {
+    padding-inline: 0;
+    font-size: 0.62rem;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 }
 
