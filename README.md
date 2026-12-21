@@ -20,7 +20,8 @@ The screenshots use made-up remotes, activities and music.
 ## Features
 
 - **Menu**: the remote's own pages (the ones on its home screen, in the same order), then Entities and
-  Integrations. On a wide screen the menu stays open beside the page; on a phone or tablet the menu button opens it.
+  Integrations. On a wide screen the menu stays open beside the page and folds to icons only; on a phone or tablet the
+  menu button opens it.
 - **Activities**: every activity on each remote, with its live state (on, off, working, error). Tap to start,
   tap again to control, one tap to turn off.
 - **Remote pages**: each page from the remote's home screen, such as Music, Lights, Thermostats or Cameras, with every
@@ -56,7 +57,8 @@ The screenshots use made-up remotes, activities and music.
   `bg-music.png`), or else the one its activities use most. A page with
   only media players and no image of its own gets the music image. While an activity runs, the background follows what
   you used last: a click in the menu shows that page's image, a swipe in the control panel shows the activity's.
-- **Launcher**: with nothing running, a page of activities is a grid of large cards, one tap to start.
+- **Launcher**: with nothing running, a page of activities is a grid of large cards, or compact ones if you prefer, one
+  tap to start.
 - **Side by side on a wide screen**: a page with a full-width player shows the player on the left and its buttons on the
   right. Other pages keep the arrangement of the remote.
 - **Toggle and color wheel widgets** (remote firmware 2.15): a toggle shows whether a light, switch, player,
@@ -66,6 +68,8 @@ The screenshots use made-up remotes, activities and music.
 - **Media widgets** carry their own controls like the remote app: previous, play and pause, next, shuffle, repeat and
   a source picker, each shown only when the player supports it. A widget set to hide its controls on the remote
   (firmware 2.15) hides shuffle, repeat, library and source here too.
+- **Radio covers** (optional): with [Rabbit Hole](https://github.com/guyp2k/RabbitHole-Fork) on your network, a radio song
+  played by Roon shows its own album cover instead of the station's logo.
 - **Library**: the library button on a media widget (or in the full player) browses the player's own library, such as
   Spotify playlists or Roon's Library, Radio and TIDAL, with artwork and paging. Tap a folder to open it, tap play to
   play it, and use the menu for Play next or Add to queue when the player offers them. ucweb only plays items the
@@ -97,7 +101,8 @@ control a light, switch, thermostat, cover, button, macro, select or remote devi
 supports, and reboot or power off the remote. It looks the command up itself, so a browser can only name a button,
 a page item or one of those actions, never send an arbitrary command to your devices. Integration listings carry
 only names, versions and states: setup data, such as a Home Assistant token, is dropped on the server. Album art is fetched by the server from the address
-the player reports, without the API key, and only image types are passed on.
+the player reports, without the API key, and only image types are passed on. If you set a Rabbit Hole address, the server
+also reads Rabbit Hole's status when a radio song starts, and fetches the cover from the address Rabbit Hole gives.
 
 ## Install
 
@@ -154,8 +159,8 @@ Until step 2 is done, the log says `No API key for ...` for each remote. That is
 4. Choose the network. **Bridge** serves ucweb on the server's IP at the **Web UI port** (8080). A custom network
    such as `br0` gives ucweb its own IP address, served on port 8080. Either works; the custom network keeps port
    8080 free on the server.
-5. Optional, under *Show more settings*: the **Default theme** for browsers that have not picked one. PUID 99 and
-   PGID 100 are Unraid's defaults; keep them.
+5. Optional, under *Show more settings*: the **Default theme** for browsers that have not picked one, and the **Rabbit
+   Hole address** for [radio covers](#radio-covers). PUID 99 and PGID 100 are Unraid's defaults; keep them.
 6. **Apply**.
 
 ### 2. Create an API key on each remote
@@ -207,7 +212,8 @@ screen and it opens full screen like an app.
 
 **Menu.** The menu lists the remote's pages in the order the remote shows them, with the number of items on each,
 then **Entities** and **Integrations**. Each browser remembers the last screen per remote. On a desktop the menu
-stays open on the left; on a phone, tap the menu button at the top left and it slides in.
+stays open on the left, and the button at its top folds it to icons; on a phone, tap the menu button at the top left
+and it slides in.
 
 <p align="center">
   <img src="docs/screenshots/phone-menu.webp" width="200" alt="Menu with the remote's pages, Entities and Integrations">
@@ -259,6 +265,16 @@ shuffle, repeat, the library and the source picker underneath, each only when th
 artwork for the full player, with seek and volume. The library button browses the player's own library (playlists,
 albums, radio) and plays or queues what you pick. The source button picks the player's input or output; for Spotify
 that is the list of Spotify Connect devices.
+
+<a id="radio-covers"></a>
+**Radio covers.** Radio stations usually send only their logo. If you run
+[Rabbit Hole](https://github.com/guyp2k/RabbitHole-Fork), set `UCWEB_RABBIT_HOLE_URL` to its address and a radio song shows
+the album cover Rabbit Hole found for it. The station's logo shows first and the cover follows a few seconds later; if
+Rabbit Hole does not know the song or does not answer, the logo stays.
+
+- It works for radio played by Roon. Stations played by Lyrion keep their logo.
+- ucweb asks once per song, with at most two retries, and only while a browser has ucweb open.
+- Each question makes Rabbit Hole do what its own page does: look the song up, and add it to its listening history.
 
 **Cameras.** A player that only shows pictures (video, no play, skip or volume, like the CCTV integration's
 Security Cameras) is drawn as a camera: the whole frame at its own shape instead of square album art, no
@@ -313,6 +329,8 @@ on screen (on a phone, one per row, like the player cards). Each browser keeps i
 back. While it is folded, pointing at an icon shows the page's name and how many items it has. Each browser keeps its
 own choice. Narrow screens and phones keep the slide-out menu with names.
 
+![Compact cards beside the folded sidebar, with the name of the page under the pointer](docs/screenshots/desktop-compact.webp)
+
 **Themes.** Pick one from the palette menu at the top right. Each browser keeps its own choice.
 The nine themes match [brookwoodav.com](https://brookwoodav.com), in the same order:
 
@@ -356,6 +374,7 @@ keys, PIN and sign-ins are kept in `/config`.
 | A pad button is dimmed | That button is not mapped in the activity. Map it in the web configurator under the activity's button mapping. |
 | A widget says **Player not available** or **Unavailable** | The page points at a device the remote no longer has, or its integration is offline. Fix the page or the integration in the web configurator. |
 | A library list says it has items but shows none | The player listed the folder but sent no items. Spotify does this for some playlists; ucweb says so instead of loading forever. |
+| A radio song keeps the station's logo | Rabbit Hole has no cover for that song, or `UCWEB_RABBIT_HOLE_URL` is not set. If Rabbit Hole cannot be reached, the container's log says so. |
 | The page looks out of date after an update | Reload once. ucweb reloads by itself on new versions, but a page left open across a restart may need a nudge. |
 
 ## Settings
