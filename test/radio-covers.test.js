@@ -119,10 +119,34 @@ test('a cover that cannot be loaded falls back to the station logo', async () =>
   assert.deepEqual((await remote.mediaImage('media.roon')).body, LOGO);
 });
 
-test('a track with an album keeps its own cover and Rabbit Hole is not asked', async () => {
+const split = { state: 'PLAYING', media_title: 'Test FM: Lounge', media_artist: 'A Song', media_album: 'Some Band', media_duration: 0 };
+const splitZone = (imageUrl, artist = 'Some Band') => {
+  const each = zone(imageUrl, { artist });
+  each.now_playing.two_line.line2 = `${artist} - A Song`;
+  each.now_playing.three_line = { line1: 'Test FM: Lounge', line2: 'A Song', line3: artist };
+  return each;
+};
+
+test('a radio song that arrives with its artist in the album field gets its cover too', async () => {
   const covers = startCovers();
   covers.addViewer();
-  const { remote, art } = await startRemote(covers, { ...song, media_album: 'An Album' });
+  const { remote, art, seen } = await startRemote(covers, split);
+  hole.zones = [splitZone(art('cover.jpg'))];
+  const logo = (await remote.pages('act.tv')).entities['media.roon'].image;
+  await waitFor(() => seen.some((view) => view.image !== logo), { message: 'cover shown' });
+  assert.deepEqual((await remote.mediaImage('media.roon')).body, COVER);
+});
+
+test('two songs with the same name on one station never swap covers when the artists differ', () => {
+  const found = coversIn({ zones: [splitZone('https://art.example/a.jpg')] });
+  assert.equal(found.get(radioSong(split)), 'https://art.example/a.jpg');
+  assert.equal(found.get(radioSong({ ...split, media_album: 'Other Band' })), undefined);
+});
+
+test('a track with an album and a length keeps its own cover and Rabbit Hole is not asked', async () => {
+  const covers = startCovers();
+  covers.addViewer();
+  const { remote, art } = await startRemote(covers, { ...song, media_album: 'An Album', media_duration: 206 });
   hole.zones = [zone(art('cover.jpg'))];
   await remote.pages('act.tv');
   await sleep(80);
@@ -130,13 +154,13 @@ test('a track with an album keeps its own cover and Rabbit Hole is not asked', a
   assert.deepEqual((await remote.mediaImage('media.roon')).body, LOGO);
 });
 
-test('only a playing song with a title and an artist and no album counts as radio', () => {
-  assert.equal(radioSong(song), 'test fm lounge|some band a song');
+test('a song counts as radio unless it has both an album and a length', () => {
+  assert.equal(radioSong(song), 'test fm lounge|some band a song|');
   assert.equal(radioSong({ ...song, media_artist: '' }), null);
   assert.equal(radioSong({ ...song, media_title: undefined }), null);
-  assert.equal(radioSong({ ...song, media_album: 'An Album' }), null);
+  assert.equal(radioSong({ ...song, media_album: 'An Album', media_duration: 206 }), null);
   assert.equal(radioSong({ ...song, media_type: 'video' }), null);
-  assert.equal(radioSong({ media_title: 'Песня', media_artist: 'Группа' }), 'песня|группа');
+  assert.equal(radioSong({ media_title: 'Песня', media_artist: 'Группа' }), 'песня|группа|');
 });
 
 test('a cover is taken only for the same song, and only from a web address Rabbit Hole resolved', () => {

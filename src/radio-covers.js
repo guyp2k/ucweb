@@ -7,14 +7,14 @@ const plain = (value) => (typeof value === 'string'
   ? value.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
   : '');
 
-function songKey(title, artist) {
-  const [song, by] = [plain(title), plain(artist)];
-  return song && by ? `${song}|${by}` : null;
+function songKey(title, artist, album) {
+  const [song, by, on] = [plain(title), plain(artist), plain(album)];
+  return song && by ? `${song}|${by}|${on}` : null;
 }
 
 export function radioSong(attributes = {}) {
-  if (plain(attributes.media_album) || attributes.media_type === 'video') return null;
-  return songKey(attributes.media_title, attributes.media_artist);
+  if (attributes.media_type === 'video' || (plain(attributes.media_album) && attributes.media_duration > 0)) return null;
+  return songKey(attributes.media_title, attributes.media_artist, attributes.media_album);
 }
 
 function webAddress(value) {
@@ -31,11 +31,11 @@ export function coversIn(status) {
     if (!cover || !now.radio_lookup) continue;
     const names = [
       [now.two_line?.line1, now.two_line?.line2],
-      [now.three_line?.line1, now.three_line?.line2],
+      [now.three_line?.line1, now.three_line?.line2, now.three_line?.line3],
       [now.radio_lookup.title, now.radio_lookup.artist],
     ];
-    for (const [title, artist] of names) {
-      const key = songKey(title, artist);
+    for (const name of names) {
+      const key = songKey(...name);
       if (key) covers.set(key, cover);
     }
   }
