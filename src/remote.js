@@ -674,6 +674,8 @@ export class Remote extends EventEmitter {
   #artKeys = new Map();
   #entityLoad = null;
   #measurementUnit = null;
+  #radioCovers;
+  #showCovers = () => this.#refreshArt();
   #state;
 
   constructor({
@@ -683,6 +685,7 @@ export class Remote extends EventEmitter {
     heartbeatMs = 20000,
     powerPollMs = 60000,
     reconnectDelays = [1000, 2000, 5000, 10000, 30000],
+    radioCovers = null,
   }) {
     super();
     this.#address = address;
@@ -691,6 +694,7 @@ export class Remote extends EventEmitter {
     this.#heartbeatMs = heartbeatMs;
     this.#powerPollMs = powerPollMs;
     this.#reconnectDelays = reconnectDelays;
+    this.#radioCovers = radioCovers;
     this.#state = {
       id: address,
       address,
@@ -723,11 +727,14 @@ export class Remote extends EventEmitter {
 
   start() {
     this.#stopped = false;
+    this.#radioCovers?.off('covers', this.#showCovers);
+    this.#radioCovers?.on('covers', this.#showCovers);
     this.#connect();
   }
 
   stop() {
     this.#stopped = true;
+    this.#radioCovers?.off('covers', this.#showCovers);
     for (const timer of this.#timers) clearTimeout(timer);
     this.#timers.clear();
     this.#socket?.terminate();
@@ -805,11 +812,15 @@ export class Remote extends EventEmitter {
   async mediaImage(entityId) {
     const watched = this.#watched.get(entityId);
     if (!watched || watched.entity_type !== 'media_player') throw new HttpError(404, 'That player is not on a page that is open.');
-    const url = artFor(watched, [...this.#watched.values()]);
+    const url = this.#art(watched);
     if (!url) throw new HttpError(404, 'Nothing is showing on that player.');
     const cached = this.#images.get(entityId);
     if (cached?.url === url) return cached;
-    const image = { url, ...(await this.#loadImage(url)) };
+    const own = artFor(watched, [...this.#watched.values()]);
+    const image = { url, ...(await this.#loadImage(url).catch((error) => {
+      if (!own || own === url) throw error;
+      return this.#loadImage(own);
+    })) };
     this.#images.set(entityId, image);
     return image;
   }
@@ -1150,8 +1161,23 @@ export class Remote extends EventEmitter {
     };
   }
 
+  #art(watched) {
+    return this.#radioCovers?.cover(watched.attributes) ?? artFor(watched, [...this.#watched.values()]);
+  }
+
+  #refreshArt() {
+    const now = Date.now();
+    for (const watched of this.#watched.values()) {
+      if (watched.entity_type !== 'media_player') continue;
+      const previous = this.#artKeys.get(watched.entity_id);
+      const view = this.#view(watched, now);
+      if (view.image !== previous) this.emit('entity', view);
+    }
+  }
+
   #view(watched, now) {
-    const art = watched.entity_type === 'media_player' ? artFor(watched, [...this.#watched.values()]) : null;
+    if (watched.entity_type === 'media_player') this.#radioCovers?.follow(`${this.#address} ${watched.entity_id}`, watched.attributes);
+    const art = watched.entity_type === 'media_player' ? this.#art(watched) : null;
     const view = toEntityView(watched, now, art, { measurementUnit: this.#measurementUnit });
     if (watched.entity_type === 'media_player') this.#artKeys.set(watched.entity_id, view.image);
     return view;
