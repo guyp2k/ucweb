@@ -305,8 +305,12 @@ app on Android and opens even when the server can't be reached: the page loads f
 trying to reach ucweb until it can. Browsers only allow this offline start on HTTPS. Commands, states and
 everything else from the remotes are never saved on the phone; ucweb needs the server for those.
 
-**Themes.** Pick one from the menu at the top right (on a phone, the palette button). Each browser keeps its own
-choice. The nine themes match [brookwoodav.com](https://brookwoodav.com), in the same order:
+**Card size.** The card size menu at the top right (the icon with two stacked bars) picks **Large**, big launcher
+cards while nothing is running, or **Compact**, the same short cards ucweb shows while an activity runs, so more fit
+on screen (on a phone, one per row, like the player cards). Each browser keeps its own choice.
+
+**Themes.** Pick one from the palette menu at the top right. Each browser keeps its own choice.
+The nine themes match [brookwoodav.com](https://brookwoodav.com), in the same order:
 
 <p align="center">
   <img src="docs/screenshots/theme-original.webp" width="220" alt="Mindshovel Colorful theme">

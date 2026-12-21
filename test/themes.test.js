@@ -127,7 +127,7 @@ test('the logo goes back to its idle animation after the send pulse', async () =
 
 test('on a phone the theme menu is a palette icon over the whole list, so no theme name is cut short', async () => {
   const [html, css] = await Promise.all([readFile(path.join(publicDir, 'index.html'), 'utf8'), readFile(path.join(publicDir, 'styles.css'), 'utf8')]);
-  const picker = html.slice(html.indexOf('<label class="theme-picker">'), html.indexOf('</label>', html.indexOf('<label class="theme-picker">')));
+  const picker = html.slice(html.indexOf('<label class="theme-picker" title="Theme">'), html.indexOf('</label>', html.indexOf('<label class="theme-picker" title="Theme">')));
   assert.match(picker, /<svg class="theme-icon"[^>]*aria-hidden="true"/);
   assert.match(picker, /<select id="theme-select" aria-label="Theme">/);
   const phone = css.slice(css.indexOf('@media (max-width: 640px) {'));
@@ -135,5 +135,18 @@ test('on a phone the theme menu is a palette icon over the whole list, so no the
   assert.match(block('.theme-picker select'), /position: absolute;\s*inset: 0;[\s\S]*opacity: 0;/);
   assert.doesNotMatch(block('.theme-picker select'), /max-width/);
   assert.match(block('.theme-picker .theme-icon'), /display: block;/);
-  assert.match(css.slice(0, css.indexOf('@media (max-width: 640px) {')), /\n\.theme-icon \{\s*display: none;/);
+});
+
+test('the theme and card menus show an icon instead of a word at every width', async () => {
+  const [html, css] = await Promise.all([readFile(path.join(publicDir, 'index.html'), 'utf8'), readFile(path.join(publicDir, 'styles.css'), 'utf8')]);
+  const pickers = [...html.matchAll(/<label class="theme-picker[^"]*" title="(?:Theme|Card size)">([\s\S]*?)<\/label>/g)].map(([, body]) => body);
+  assert.equal(pickers.length, 2);
+  for (const picker of pickers) {
+    assert.match(picker, /<svg class="theme-icon"[^>]*aria-hidden="true"/);
+    assert.equal(picker.replace(/<option[^>]*>[^<]*<\/option>/g, '').replace(/<[^>]+>/g, '').trim(), '', 'no visible words besides the menu itself');
+  }
+  const icon = css.match(/\n\.theme-icon \{([^}]*)\}/)[1];
+  assert.doesNotMatch(icon, /display: none/);
+  assert.match(icon, /width: 18px;\s*height: 18px;/);
+  assert.doesNotMatch(css, /\.theme-picker \.label/);
 });

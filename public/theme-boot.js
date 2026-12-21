@@ -9,4 +9,11 @@
     document.documentElement.dataset.theme = saved;
     document.getElementById('theme-css').href = `/themes/${saved}/theme.css`;
   }
+  let cards = null;
+  try {
+    cards = localStorage.getItem('ucweb.cards');
+  } catch {
+    cards = null;
+  }
+  if (cards === 'compact' || cards === 'large') document.documentElement.dataset.cards = cards;
 })();
