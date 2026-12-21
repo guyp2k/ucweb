@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import vm from 'node:vm';
+
+const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
+const read = (file) => readFile(path.join(publicDir, file), 'utf8');
+
+test('the top bar offers a card size menu with Large first and Compact, and a phone icon', async () => {
+  const html = await read('index.html');
+  const start = html.indexOf('<label class="theme-picker card-picker" title="Card size">');
+  assert.ok(start > 0, 'card picker is in the page');
+  const picker = html.slice(start, html.indexOf('</label>', start));
+  assert.match(picker, /<svg class="theme-icon"[^>]*aria-hidden="true"/);
+  const options = [...picker.matchAll(/<option value="([a-z]+)">([A-Za-z]+)<\/option>/g)].map(([, value, name]) => `${value}=${name}`);
+  assert.deepEqual(options, ['large=Large', 'compact=Compact']);
+  assert.match(picker, /<select id="card-select" aria-label="Card size">/);
+});
+
+const topLevel = (selector) => {
+  const parts = [''];
+  let depth = 0;
+  for (const char of selector) {
+    if (char === '(') depth += 1;
+    if (char === ')') depth -= 1;
+    if (char === ',' && depth === 0) parts.push('');
+    else parts[parts.length - 1] += char;
+  }
+  return parts.map((part) => part.trim());
+};
+
+test('the big launcher cards show only while the card size is not compact', async () => {
+  const css = await read('styles.css');
+  const selectors = [...css.matchAll(/(?:^|\n|\})\s*([^{}@]+)\{/g)].map(([, selector]) => selector.trim())
+    .filter((selector) => selector.includes('.is-idle .activity-grid:not(.is-devices)') || selector.includes('.is-idle .activities > .activity-grid'));
+  assert.ok(selectors.length >= 10, `found ${selectors.length} launcher rules`);
+  for (const selector of selectors) {
+    for (const part of topLevel(selector)) assert.match(part.trim(), /^:root:not\(\[data-cards="compact"\]\) \.is-idle /, part.trim());
+  }
+});
+
+test('on a phone compact cards are one per row, like the player cards', async () => {
+  const css = await readFile(path.join(publicDir, 'styles.css'), 'utf8');
+  const phone = css.slice(css.indexOf('@media (max-width: 640px) {'));
+  const rule = phone.match(/\n {2}:root\[data-cards="compact"\] \.activity-grid \{([^}]*)\}/);
+  assert.ok(rule, 'phone rule for compact cards');
+  assert.match(rule[1], /grid-template-columns: minmax\(0, 1fr\);/);
+});
+
+test('the saved card size is applied before the page paints, and only a known size is used', async () => {
+  const boot = await read('theme-boot.js');
+  const run = (stored) => {
+    const dataset = {};
+    vm.runInNewContext(boot, {
+      localStorage: { getItem: (key) => stored[key] ?? null },
+      document: { documentElement: { dataset }, getElementById: () => ({}) },
+    });
+    return dataset.cards;
+  };
+  assert.equal(run({ 'ucweb.cards': 'compact' }), 'compact');
+  assert.equal(run({ 'ucweb.cards': 'large' }), 'large');
+  assert.equal(run({ 'ucweb.cards': 'huge' }), undefined);
+  assert.equal(run({}), undefined);
+});
+
+test('choosing a card size sets it on the page and keeps it in this browser', async () => {
+  const app = await read('app.js');
+  assert.match(app, /cards: 'ucweb\.cards'/);
+  const init = app.slice(app.indexOf('function initCardPicker()'), app.indexOf('\n}\n', app.indexOf('function initCardPicker()')));
+  assert.match(init, /save\(STORAGE\.cards, select\.value\)/);
+  assert.match(init, /document\.documentElement\.dataset\.cards = /);
+  assert.match(app, /\n {2}initCardPicker\(\);/);
+});

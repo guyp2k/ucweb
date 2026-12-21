@@ -12,7 +12,7 @@ import { createBackdropChoice, createStage } from './stage.js';
 
 const $ = (id) => document.getElementById(id);
 
-const STORAGE = { theme: 'ucweb.theme', remote: 'ucweb.remote', pages: 'ucweb.pages', view: 'ucweb.view', screen: 'ucweb.screen', haptics: 'ucweb.haptics' };
+const STORAGE = { theme: 'ucweb.theme', remote: 'ucweb.remote', pages: 'ucweb.pages', view: 'ucweb.view', screen: 'ucweb.screen', haptics: 'ucweb.haptics', cards: 'ucweb.cards' };
 const PINNED_NAV = '(min-width: 1200px)';
 const ALL_ACTIVITIES = { id: '', name: 'Activities', items: null };
 const REPEAT_DELAY_MS = 400;
@@ -193,6 +193,16 @@ function initThemePicker() {
   select.addEventListener('change', () => {
     save(STORAGE.theme, select.value);
     applyTheme(select.value);
+  });
+}
+
+function initCardPicker() {
+  const select = $('card-select');
+  select.value = load(STORAGE.cards) === 'compact' ? 'compact' : 'large';
+  document.documentElement.dataset.cards = select.value;
+  select.addEventListener('change', () => {
+    save(STORAGE.cards, select.value);
+    document.documentElement.dataset.cards = select.value;
   });
 }
 
@@ -1525,6 +1535,7 @@ async function boot() {
   initSystem();
   initHaptics();
   initThemePicker();
+  initCardPicker();
   setInterval(tickAges, AGE_TICK_MS);
   setInterval(tickSnapshots, SNAPSHOT_TICK_MS);
   if ('serviceWorker' in navigator) {

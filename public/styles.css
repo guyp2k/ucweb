@@ -410,7 +410,10 @@ svg {
 }
 
 .theme-icon {
-  display: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
 }
 
 .theme-icon circle {
@@ -2619,19 +2622,19 @@ svg {
   text-transform: none;
 }
 
-.is-idle .activities > .activity-grid:not(.is-devices) {
+:root:not([data-cards="compact"]) .is-idle .activities > .activity-grid:not(.is-devices) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile {
   min-height: 150px;
   border-radius: calc(var(--radius) + 18px);
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.2), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent);
   transition: border-color 0.15s, background-color 0.15s, transform 0.2s;
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-main {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-main {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2640,7 +2643,7 @@ svg {
   padding: 16px;
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-icon {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-icon {
   width: 52px;
   height: 52px;
   margin-bottom: auto;
@@ -2650,57 +2653,57 @@ svg {
   color: var(--on-accent);
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))) {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-icon:has(> :is(.icon-tile, .remote-art:not(.is-line))) {
   background: none;
   box-shadow: 0 10px 26px rgb(0 0 0 / 0.28);
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
   width: 27px;
   height: 27px;
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile-name {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-name {
   margin-top: 16px;
   font-size: 1.04rem;
   overflow-wrap: anywhere;
 }
 
-.is-idle .activity-grid:not(.is-devices) .tile[data-state="OFF"] .badge {
+:root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile[data-state="OFF"] .badge {
   display: none;
 }
 
 @media (hover: hover) {
-  .is-idle .activity-grid:not(.is-devices) .tile:hover {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile:hover {
     transform: translateY(-3px);
   }
 }
 
 @media (min-width: 700px) {
-  .is-idle .activities > .activity-grid:not(.is-devices) {
+  :root:not([data-cards="compact"]) .is-idle .activities > .activity-grid:not(.is-devices) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile {
     min-height: 206px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile-main {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-main {
     padding: 24px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile-icon {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-icon {
     width: 72px;
     height: 72px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-icon > svg {
     width: 36px;
     height: 36px;
   }
 
-  .is-idle .activity-grid:not(.is-devices) .tile-name {
+  :root:not([data-cards="compact"]) .is-idle .activity-grid:not(.is-devices) .tile-name {
     font-size: 1.3rem;
   }
 }
@@ -2716,7 +2719,6 @@ svg {
 }
 
 @media (min-width: 641px) and (max-width: 860px) {
-  .theme-picker .label,
   .sign-out-text {
     display: none;
   }
@@ -2737,10 +2739,6 @@ svg {
     grid-column: 1 / -1;
     grid-row: 2;
     grid-auto-columns: minmax(0, 1fr);
-  }
-
-  .theme-picker .label {
-    display: none;
   }
 
   .theme-picker {
@@ -2794,6 +2792,10 @@ svg {
 
   .activity-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  :root[data-cards="compact"] .activity-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .system {
