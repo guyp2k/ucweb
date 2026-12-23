@@ -532,3 +532,16 @@ test('a page named from its title image keeps the capitals the file name uses', 
     ['Roon', ['roon']],
   ]);
 });
+
+test('a page named from its title image writes a word without vowels in capitals, like TV', () => {
+  const pages = toProfilePages([
+    { page_id: 'a', pos: 1, name: ' ', image: 'custom:title13-tv.png', items: [] },
+    { page_id: 'b', pos: 2, name: ' ', image: 'custom:title13-dvd-player.png', items: [] },
+    { page_id: 'c', pos: 3, name: ' ', image: 'custom:title13-my-music.png', items: [] },
+  ]);
+  assert.deepEqual(pages.map((page) => [page.name, page.imageWords]), [
+    ['TV', ['tv']],
+    ['DVD Player', ['dvd', 'player']],
+    ['My Music', ['my', 'music']],
+  ]);
+});

@@ -330,7 +330,7 @@ export function toProfilePages(rawPages, rawGroups = []) {
     .sort(byPos)
     .map((page) => {
       const words = imageWords(page.image);
-      const titled = words.map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+      const titled = words.map((word) => (/[aeiouy]/i.test(word) ? word[0].toUpperCase() + word.slice(1) : word.toUpperCase())).join(' ');
       return {
       id: page.page_id,
       name: String(localizedText(page.name) ?? '').trim() || titled || 'Page',
