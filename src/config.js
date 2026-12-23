@@ -33,6 +33,7 @@ export function loadConfig(env) {
     port,
     configDir,
     keysDir: env.UC_KEYS_DIR || path.join(configDir, 'keys'),
+    backgroundsDir: path.join(configDir, 'backgrounds'),
     defaultTheme: env.UCWEB_THEME || 'miyara',
     rabbitHoleUrl,
   };

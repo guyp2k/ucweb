@@ -33,6 +33,8 @@ test('the keys folder defaults to keys inside the config folder', () => {
   assert.equal(loadConfig({ UC_REMOTES: 'a' }).keysDir, '/config/keys');
   assert.equal(loadConfig({ UC_REMOTES: 'a', UCWEB_CONFIG_DIR: '/data' }).keysDir, '/data/keys');
   assert.equal(loadConfig({ UC_REMOTES: 'a', UC_KEYS_DIR: '/secrets' }).keysDir, '/secrets');
+  assert.equal(loadConfig({ UC_REMOTES: 'a' }).backgroundsDir, '/config/backgrounds');
+  assert.equal(loadConfig({ UC_REMOTES: 'a', UCWEB_CONFIG_DIR: '/data' }).backgroundsDir, '/data/backgrounds');
 });
 
 test('the default theme is miyara unless UCWEB_THEME names another', () => {

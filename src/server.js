@@ -219,7 +219,7 @@ export function createServer({ remotes, publicDir, themes, defaultTheme, auth, v
     }
     if (parts.length === 4 && parts[0] === 'remotes' && parts[2] === 'backgrounds' && method === 'GET') {
       if (!/^[0-9a-f]{20}$/.test(parts[3])) throw new HttpError(400, 'That is not a picture key.');
-      return sendImage(res, await findRemote(parts[1]).backgroundImage(parts[3]), 'private, max-age=3600');
+      return sendImage(res, await findRemote(parts[1]).backgroundImage(parts[3], { wide: query.get('shape') === 'wide' }), 'private, max-age=3600');
     }
     if (parts.length === 4 && parts[0] === 'remotes' && parts[2] === 'icons' && method === 'GET') {
       return sendImage(res, await findRemote(parts[1]).iconImage(parts[3]), 'private, max-age=3600');
