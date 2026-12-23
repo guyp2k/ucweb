@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import WebSocket from 'ws';
 
@@ -44,6 +44,7 @@ const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif
 const ICON_TYPES = new Set([...IMAGE_TYPES, 'image/svg+xml']);
 const ICON_AGE_MS = 60 * 60 * 1000;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_SHARP_BACKGROUND_BYTES = 20 * 1024 * 1024;
 const MAX_ICON_BYTES = 1024 * 1024;
 const REPEAT_MODES = new Set(['OFF', 'ALL', 'ONE']);
 const PLAYER_ACTIONS = {
@@ -669,6 +670,8 @@ export class Remote extends EventEmitter {
   #watched = new Map();
   #images = new Map();
   #backgrounds = new Map();
+
+  #backgroundsDir;
   #icons = new Map();
   #browseMemory = new Map();
   #artKeys = new Map();
@@ -686,6 +689,7 @@ export class Remote extends EventEmitter {
     powerPollMs = 60000,
     reconnectDelays = [1000, 2000, 5000, 10000, 30000],
     radioCovers = null,
+    backgroundsDir = null,
   }) {
     super();
     this.#address = address;
@@ -695,6 +699,7 @@ export class Remote extends EventEmitter {
     this.#powerPollMs = powerPollMs;
     this.#reconnectDelays = reconnectDelays;
     this.#radioCovers = radioCovers;
+    this.#backgroundsDir = backgroundsDir;
     this.#state = {
       id: address,
       address,
@@ -825,13 +830,35 @@ export class Remote extends EventEmitter {
     return image;
   }
 
-  async backgroundImage(key) {
+  async backgroundImage(key, { wide = false } = {}) {
     const file = this.#backgrounds.get(key);
     if (!file) throw new HttpError(404, 'That background is not from a page that is open.');
+    const sharp = await this.#sharpBackground(file, wide);
+    if (sharp) return sharp;
     return this.#readImage(await this.#fetchArtwork(
       `http://${this.#address}/api/resources/BackgroundImage/${encodeURIComponent(file)}`,
       { authorization: `Bearer ${this.#key}` },
     ));
+  }
+
+  async #sharpBackground(file, wide) {
+    if (!this.#backgroundsDir || file.startsWith('.')) return null;
+    const extension = path.extname(file);
+    const names = [...(wide ? [`${file.slice(0, file.length - extension.length)}.wide${extension}`] : []), file];
+    for (const name of names) {
+      const where = path.join(this.#backgroundsDir, name);
+      const found = await stat(where).catch((error) => {
+        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
+        throw error;
+      });
+      if (!found?.isFile()) continue;
+      if (found.size > MAX_SHARP_BACKGROUND_BYTES) throw new HttpError(502, `The background ${name} in the backgrounds folder is too large.`);
+      const body = await readFile(where);
+      const type = sniffedImageType(body);
+      if (!type) throw new HttpError(502, `The background ${name} in the backgrounds folder is not a picture ucweb shows.`);
+      return { type, body };
+    }
+    return null;
   }
 
   async iconImage(file) {

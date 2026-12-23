@@ -855,7 +855,8 @@ function renderStage() {
   if (remote.online && !state.backdrops.has(remote.id)) loadBackdrops(remote);
   const backdrops = state.backdrops.get(remote.id)?.data;
   const background = state.backdropChoice.pick({ menu: backdrops?.pages[screenOf(remote).page?.id], fallback: backdrops?.fallback });
-  state.stage.show(background && `/api/remotes/${encodeURIComponent(remote.id)}/backgrounds/${background.key}`, background);
+  const shape = matchMedia('(orientation: landscape)').matches ? '?shape=wide' : '';
+  state.stage.show(background && `/api/remotes/${encodeURIComponent(remote.id)}/backgrounds/${background.key}${shape}`, background);
 }
 
 async function loadEntityList(remote) {
@@ -1525,6 +1526,7 @@ function initBrowse() {
 async function boot() {
   const imageUrl = (remoteId, entityId, version) => `/api/remotes/${encodeURIComponent(remoteId)}/entities/${encodeURIComponent(entityId)}/image?v=${encodeURIComponent(version)}`;
   state.stage = createStage($('stage'));
+  matchMedia('(orientation: landscape)').addEventListener('change', renderStage);
   state.pager = createPager($('pages'), {
     onPress: pressItem,
     onColor: (entityId, color) => deviceCommand(entityId, 'color', color),

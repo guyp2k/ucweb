@@ -29,7 +29,7 @@ if (!(await auth.pinConfigured())) console.warn('No PIN is set yet. Run: docker 
 const radioCovers = config.rabbitHoleUrl ? new RadioCovers({ url: config.rabbitHoleUrl }) : null;
 radioCovers?.on('warning', (message) => console.warn(message));
 
-const remotes = config.remotes.map((address) => new Remote({ address, keysDir: config.keysDir, radioCovers }));
+const remotes = config.remotes.map((address) => new Remote({ address, keysDir: config.keysDir, backgroundsDir: config.backgroundsDir, radioCovers }));
 for (const remote of remotes) {
   let lastStatus = null;
   remote.on('change', (snapshot) => {

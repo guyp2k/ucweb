@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
@@ -19,10 +19,10 @@ let keysDir;
 let fake;
 let remote;
 
-async function connect(options) {
+async function connect(options, backgroundsDir = null) {
   fake = await startFakeRemote({ activities: [activity('act.tv', 'Watch TV')], ...options });
   await writeFile(path.join(keysDir, `${HOSTNAME}.key`), KEY);
-  remote = new Remote({ address: fake.address, keysDir, reconnectDelays: [20], heartbeatMs: 60000, powerPollMs: 60000 });
+  remote = new Remote({ address: fake.address, keysDir, backgroundsDir, reconnectDelays: [20], heartbeatMs: 60000, powerPollMs: 60000 });
   remote.start();
   await waitFor(() => remote.snapshot().online, { message: 'online' });
 }
@@ -145,4 +145,67 @@ test('a menu page with only media players and no image of its own gets the music
   });
   assert.equal(picks({ looks, files: [], pages: [listed('LMS', 'media_player')] }).LMS, 'bg14-watch.png');
   assert.equal(picks({ looks, files: [...files, 'bg14-LMS.png'], pages: [listed('LMS', 'media_player')] }).LMS, 'bg14-LMS.png');
+});
+
+const SHARP = Buffer.concat([PNG, Buffer.from('sharp')]);
+const WIDE = Buffer.concat([PNG, Buffer.from('wide')]);
+
+async function sharpFolder(files) {
+  const dir = path.join(keysDir, 'backgrounds');
+  await mkdir(dir, { recursive: true });
+  for (const [name, body] of Object.entries(files)) await writeFile(path.join(dir, name), body);
+  return dir;
+}
+
+async function openedKey(file) {
+  const { pages } = await remote.pages('act.tv');
+  assert.ok(pages[0].background, `${file} is shown`);
+  return pages[0].background.key;
+}
+
+test('a sharper copy of a background in the backgrounds folder is shown instead of the remote\'s', async () => {
+  const dir = await sharpFolder({ 'bg-watch.png': SHARP });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, dir);
+  const key = await openedKey('bg-watch.png');
+  assert.deepEqual((await remote.backgroundImage(key)).body, SHARP);
+  assert.deepEqual((await remote.backgroundImage(key, { wide: true })).body, SHARP);
+});
+
+test('a wide window gets the wide copy of a background, and a tall one the tall copy', async () => {
+  const dir = await sharpFolder({ 'bg-watch.png': SHARP, 'bg-watch.wide.png': WIDE });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, dir);
+  const key = await openedKey('bg-watch.png');
+  assert.deepEqual((await remote.backgroundImage(key, { wide: true })).body, WIDE);
+  assert.deepEqual((await remote.backgroundImage(key)).body, SHARP);
+});
+
+test('a wide copy alone serves wide windows, and tall ones still get the remote\'s picture', async () => {
+  const dir = await sharpFolder({ 'bg-watch.wide.png': WIDE });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, dir);
+  const key = await openedKey('bg-watch.png');
+  assert.deepEqual((await remote.backgroundImage(key, { wide: true })).body, WIDE);
+  assert.deepEqual((await remote.backgroundImage(key)).body, PNG);
+});
+
+test('without a copy in the folder, or without the folder, the remote\'s background is shown', async () => {
+  const dir = await sharpFolder({ 'other.png': SHARP });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, dir);
+  assert.deepEqual((await remote.backgroundImage(await openedKey('bg-watch.png'), { wide: true })).body, PNG);
+  remote.stop();
+  await fake.close();
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, path.join(keysDir, 'missing'));
+  assert.deepEqual((await remote.backgroundImage(await openedKey('bg-watch.png'))).body, PNG);
+});
+
+test('a file in the backgrounds folder that is not a picture is refused, not shown', async () => {
+  const dir = await sharpFolder({ 'bg-watch.png': Buffer.from('not a picture') });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:bg-watch.png' }, pages: [page('a')] } }, backgroundImages: { 'bg-watch.png': PNG } }, dir);
+  await assert.rejects(remote.backgroundImage(await openedKey('bg-watch.png')), { status: 502 });
+});
+
+test('a hidden file in the backgrounds folder is never shown, and a background named .. is not shown at all', async () => {
+  const dir = await sharpFolder({ '.night.png': SHARP });
+  await connect({ uis: { 'act.tv': { background: { image: 'custom:.night.png' }, pages: [page('a')] } }, backgroundImages: { '.night.png': PNG } }, dir);
+  assert.deepEqual((await remote.backgroundImage(await openedKey('.night.png'))).body, PNG);
+  assert.deepEqual(backgrounds({ pages: [page('a', { image: 'custom:..' })] }), [null]);
 });

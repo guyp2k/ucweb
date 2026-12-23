@@ -57,6 +57,12 @@ The screenshots use made-up remotes, activities and music.
   `bg-music.png`), or else the one its activities use most. A page with
   only media players and no image of its own gets the music image. While an activity runs, the background follows what
   you used last: a click in the menu shows that page's image, a swipe in the control panel shows the activity's.
+- **Sharper backgrounds** (optional): the remote keeps pictures the size of its own screen, which look soft on a
+  large one. Put a bigger copy with the same file name in the `backgrounds` folder inside ucweb's config folder
+  (`/config/backgrounds`) and ucweb shows that instead. A copy named with `.wide` before the extension
+  (`bg-watch.wide.png`) is shown when the window is wider than it is tall. The remote's picture is used for anything the
+  folder does not have, so nothing changes until you add files. Files are read as they are asked for, so new ones show
+  within an hour, or at once after a reload with the cache cleared.
 - **Launcher**: with nothing running, a page of activities is a grid of large cards, or compact ones if you prefer, one
   tap to start.
 - **Side by side on a wide screen**: a page with a full-width player shows the player on the left and its buttons on the
