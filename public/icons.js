@@ -317,7 +317,7 @@ export function activityIconFor({ icon, name }) {
   return 'play';
 }
 
-const PAGE_WORDS = { watch: 'tv', roon: 'disc' };
+const PAGE_WORDS = { watch: 'tv', roon: 'disc', theater: 'film', theatre: 'film', cinema: 'film' };
 
 export function pageIconFor(words) {
   for (const word of words ?? []) {
