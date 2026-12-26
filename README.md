@@ -327,9 +327,10 @@ app on Android and opens even when the server can't be reached: the page loads f
 trying to reach ucweb until it can. Browsers only allow this offline start on HTTPS. Commands, states and
 everything else from the remotes are never saved on the phone; ucweb needs the server for those.
 
-**Card size.** The card size menu at the top right (the icon with two stacked bars) picks **Large**, big launcher
-cards while nothing is running, or **Compact**, the same short cards ucweb shows while an activity runs, so more fit
-on screen (on a phone, one per row, like the player cards). Each browser keeps its own choice.
+**Card size.** The card size menu at the top right (the icon with two stacked bars) picks how big the launcher
+cards are while nothing is running: **Compact**, the same short cards ucweb shows while an activity runs, so the most
+fit on screen (on a phone, one per row, like the player cards); **Standard**, smaller launcher cards, four or more to
+a row on a wide screen; or **Expanded**, the big launcher cards, three to a row. Each browser keeps its own choice.
 
 **Sidebar.** On a wide screen the button at the top of the sidebar folds it to **icons only**, and brings the names
 back. While it is folded, pointing at an icon shows the page's name and how many items it has. Each browser keeps its

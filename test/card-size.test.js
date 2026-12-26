@@ -8,14 +8,14 @@ import vm from 'node:vm';
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const read = (file) => readFile(path.join(publicDir, file), 'utf8');
 
-test('the top bar offers a card size menu with Large first and Compact, and a phone icon', async () => {
+test('the top bar offers a card size menu of Compact, Standard and Expanded, smallest first', async () => {
   const html = await read('index.html');
   const start = html.indexOf('<label class="theme-picker card-picker" title="Card size">');
   assert.ok(start > 0, 'card picker is in the page');
   const picker = html.slice(start, html.indexOf('</label>', start));
   assert.match(picker, /<svg class="theme-icon"[^>]*aria-hidden="true"/);
   const options = [...picker.matchAll(/<option value="([a-z]+)">([A-Za-z]+)<\/option>/g)].map(([, value, name]) => `${value}=${name}`);
-  assert.deepEqual(options, ['large=Large', 'compact=Compact']);
+  assert.deepEqual(options, ['compact=Compact', 'standard=Standard', 'large=Expanded']);
   assert.match(picker, /<select id="card-select" aria-label="Card size">/);
 });
 
@@ -34,7 +34,7 @@ const topLevel = (selector) => {
 test('the big launcher cards show only while the card size is not compact', async () => {
   const css = await read('styles.css');
   const selectors = [...css.matchAll(/(?:^|\n|\})\s*([^{}@]+)\{/g)].map(([, selector]) => selector.trim())
-    .filter((selector) => !selector.startsWith(':root[data-cards="compact"]'))
+    .filter((selector) => !selector.startsWith(':root[data-cards="compact"]') && !selector.startsWith(':root[data-cards="standard"]'))
     .filter((selector) => selector.includes('.is-idle .activity-grid:not(.is-devices)') || selector.includes('.is-idle .activities > .activity-grid'));
   assert.ok(selectors.length >= 10, `found ${selectors.length} launcher rules`);
   for (const selector of selectors) {
@@ -79,6 +79,7 @@ test('the saved card size is applied before the page paints, and only a known si
     return dataset.cards;
   };
   assert.equal(run({ 'ucweb.cards': 'compact' }), 'compact');
+  assert.equal(run({ 'ucweb.cards': 'standard' }), 'standard');
   assert.equal(run({ 'ucweb.cards': 'large' }), 'large');
   assert.equal(run({ 'ucweb.cards': 'huge' }), undefined);
   assert.equal(run({}), undefined);
@@ -89,6 +90,21 @@ test('choosing a card size sets it on the page and keeps it in this browser', as
   assert.match(app, /cards: 'ucweb\.cards'/);
   const init = app.slice(app.indexOf('function initCardPicker()'), app.indexOf('\n}\n', app.indexOf('function initCardPicker()')));
   assert.match(init, /save\(STORAGE\.cards, select\.value\)/);
+  assert.match(init, /\['compact', 'standard'\]\.includes\(saved\) \? saved : 'large'/);
   assert.match(init, /document\.documentElement\.dataset\.cards = /);
   assert.match(app, /\n {2}initCardPicker\(\);/);
+});
+
+test('standard cards sit between compact and expanded: more per row and smaller than expanded, still stacked', async () => {
+  const css = await read('styles.css');
+  const wide = css.slice(css.indexOf(':root[data-cards="compact"] .is-idle .activity-grid:not(.is-devices) .tile-name {'));
+  const desktop = wide.slice(wide.indexOf('@media (min-width: 700px) {'));
+  const scope = ':root[data-cards="standard"] .is-idle .activity-grid:not(.is-devices)';
+  const inner = (selector) => desktop.match(new RegExp(`\\n {2}${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  assert.match(inner(':root[data-cards="standard"] .is-idle .activities > .activity-grid:not(.is-devices)'), /grid-template-columns: repeat\(auto-fill, minmax\(190px, 1fr\)\);/);
+  assert.equal(Number(inner(`${scope} .tile`).match(/min-height: (\d+)px/)?.[1]), 160);
+  assert.match(inner(`${scope} .tile-icon`), /width: 56px;\s*height: 56px;/);
+  assert.equal(Number(ruleBody(css, `${scope} .tile`)?.match(/min-height: (\d+)px/)?.[1]), 124);
+  assert.match(ruleBody(css, `${scope} .tile-icon`) ?? '', /width: 44px;\s*height: 44px;/);
+  assert.doesNotMatch(css, /:root\[data-cards="standard"\][^{]*\.tile-main \{[^}]*grid-template-columns/);
 });
