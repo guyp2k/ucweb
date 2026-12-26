@@ -15,7 +15,7 @@
   } catch {
     cards = null;
   }
-  if (cards === 'compact' || cards === 'large') document.documentElement.dataset.cards = cards;
+  if (cards === 'compact' || cards === 'standard' || cards === 'large') document.documentElement.dataset.cards = cards;
   let nav = null;
   try {
     nav = localStorage.getItem('ucweb.nav');

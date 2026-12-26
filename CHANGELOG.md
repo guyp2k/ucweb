@@ -4,6 +4,10 @@ The `latest` image is rebuilt on every change, so these are already in it.
 
 ## Unreleased
 
+### 2026-12-26
+
+- A Standard card size between Compact and Expanded (the old Large).
+
 ### 2026-12-21
 
 - Radio songs played by Roon can show their album cover, from Rabbit Hole (`UCWEB_RABBIT_HOLE_URL`, off by default).

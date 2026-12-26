@@ -198,7 +198,8 @@ function initThemePicker() {
 
 function initCardPicker() {
   const select = $('card-select');
-  select.value = load(STORAGE.cards) === 'compact' ? 'compact' : 'large';
+  const saved = load(STORAGE.cards);
+  select.value = ['compact', 'standard'].includes(saved) ? saved : 'large';
   document.documentElement.dataset.cards = select.value;
   select.addEventListener('change', () => {
     save(STORAGE.cards, select.value);
